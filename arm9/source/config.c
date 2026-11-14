@@ -1061,7 +1061,9 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
             "Choose preset: 1s, 3s, 5s or custom.\n"
             "Custom reads from splash_duration_ms\n"
             "setting in nexusconfig.ini.\n\n"
-            "Current custom value: %lu ms", 
+            "Current custom value: %lu ms\n\n"
+            "This setting is ignored if\n"
+            "'After payloads' is selected.\n\n",
             configData.splashDurationMsec);
 
     static const char *optionsDescription[]  = { "Select the default EmuNAND.\n\n"
@@ -1077,7 +1079,7 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
                                                  "(intended for splashes that display\n"
                                                  "button hints).\n\n"
                                                  "\t* 'After payloads' displays it\n"
-                                                 "afterwards.",
+                                                 "afterwards until the console boots.",
 
                                                  splashDurationDescription,
 
