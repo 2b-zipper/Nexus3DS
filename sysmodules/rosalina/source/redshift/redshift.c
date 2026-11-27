@@ -7,13 +7,14 @@
 #include "menu.h"
 #include "menus/screen_filters.h"
 #include "draw.h"
-#include "ifile.h"
 #include "memory.h"
 #include "fmt.h"
+#include "luma_config.h"
+#include "menus/sysconfig.h"
 
 /*
   CTR_Redshift - redshift for Nintendo 3DS
-  Copyright (C) 2017-2018 Sono
+  Copyright (C) 2017-2018 Sono - 2026 cooolgamer
    
    This program is free software: you can redistribute it and/or modify  
    it under the terms of the GNU General Public License as   
@@ -48,11 +49,6 @@
    Copyright (c) 2009-2017  Jon Lund Steffensen <jonlst@gmail.com>
 */
 
-#define COLORREG_IDX_T REG32(0x10400480)
-#define COLORREG_DAT_T REG32(0x10400484)
-#define COLORREG_IDX_B REG32(0x10400580)
-#define COLORREG_DAT_B REG32(0x10400584)
-
 bool nightLightSettingsRead = false;
 bool nightLightEnabled = false;
 bool nightLightOverride = false;
@@ -62,42 +58,45 @@ bool nightModeActive = false;
 static char nightLightMainMenuBuf[128 + 1];
 static char nightLightSubMenuBuf[128 + 1];
 
-night_light_settings s_nightLight = {
-    .enabled = true,
-    .light_brightnessLevel = 3,
-    .light_ledSuppression = false,
-    .light_startHour = 8,
-    .light_startMinute = 30,
-    .night_brightnessLevel = 1,
-    .night_ledSuppression = true,
-    .night_startHour = 19,
-    .night_startMinute = 30,
-    .use_nightMode = true,
-    .light_changeBrightness = true,
-    .night_changeBrightness = true,
+daynight_settings DayNightSettings = {
+    .enabled = false,
+    .light_startmin = 510,
+    .night_startmin = 1170,
 };
 
-void Redshift_SuppressLeds(void)
-{
-    mcuHwcInit();
-    u8 off = 0;
-    MCUHWC_WriteRegister(0x28, &off, 1);
-    mcuHwcExit();
+daynight_mode DayMode = {
+    .flags = 0,
+    .brightness_level = 4,
+    .led_brightness = 100,
+    .screen_temperature = NEUTRAL_TEMP / 100,
+};
+
+daynight_mode NightMode = {
+    .flags = 0,
+    .brightness_level = 1,
+    .led_brightness = 10,
+    .screen_temperature = 4200 / 100,
+};
+
+bool Redshift_IsDisabled(void) {
+    return !DayNightSettings.enabled;
 }
 
 void Redshift_ApplyNightLightSettings(void)
 {
+    if (!DayNightSettings.enabled)
+    {
+        SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(lumaMcuConfig.ledMasterBrightnessOverride);
+        return;
+    }
+
     if(!nightLightOverride)
     {
         u64 timeInSeconds = osGetTime() / 1000;
         u64 dayTime = timeInSeconds % 86400;
-        u8 hour = dayTime / 3600;
-        u8 minute = (dayTime % 3600) / 60;
+        u16 minuteOfDay = (dayTime / 60) % 1440;
 
-        // if night mode is enabled and time is between light and night start times
-        if(s_nightLight.use_nightMode 
-            && ((hour > s_nightLight.night_startHour || (hour == s_nightLight.night_startHour && minute >= s_nightLight.night_startMinute)) 
-            || (hour < s_nightLight.light_startHour || (hour == s_nightLight.light_startHour && minute < s_nightLight.light_startMinute))))
+        if (minuteOfDay >= DayNightSettings.night_startmin || minuteOfDay < DayNightSettings.light_startmin)
         {
             ApplyNightMode();
         }
@@ -121,49 +120,74 @@ void Redshift_ApplyNightLightSettings(void)
 
 bool Redshift_ReadNightLightSettings(void)
 {
-    IFile file;
-    Result res = 0;
-    res = IFile_Open(&file, ARCHIVE_SDMC, fsMakePath(PATH_EMPTY, ""),
-            fsMakePath(PATH_ASCII, "/luma/configDaynight.bin"), FS_OPEN_READ);
-        
-    if(R_SUCCEEDED(res))
-    {
-        u64 total;
-        if(R_SUCCEEDED(IFile_Read(&file, &total, &s_nightLight, sizeof(s_nightLight))))
-        {
-            nightLightEnabled = s_nightLight.enabled;
-            IFile_Close(&file);
-            return true;
-        }
-        else {
-            return false;
-        }
-    }
-    else {
+    if (nightLightSettingsRead)
+        return true;
+
+    s64 out;
+    u32 dayNightSettings, lightMode, nightMode;
+
+    if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x170)))
         return false;
-    }
+    dayNightSettings = (u32)out;
+    if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x171)))
+        return false;
+    lightMode = (u32)out;
+    if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x172)))
+        return false;
+    nightMode = (u32)out;
+
+    DayNightSettings.enabled = dayNightSettings & 1u;
+    DayNightSettings.light_startmin = (dayNightSettings >> 1) & 0xFFFu;
+    DayNightSettings.night_startmin = (dayNightSettings >> 13) & 0xFFFu;
+    DayMode.flags = lightMode & 0xFFu;
+    DayMode.brightness_level = (lightMode >> 8) & 0xFFu;
+    DayMode.led_brightness = (lightMode >> 16) & 0xFFu;
+    DayMode.screen_temperature = (lightMode >> 24) & 0xFFu;
+    NightMode.flags = nightMode & 0xFFu;
+    NightMode.brightness_level = (nightMode >> 8) & 0xFFu;
+    NightMode.led_brightness = (nightMode >> 16) & 0xFFu;
+    NightMode.screen_temperature = (nightMode >> 24) & 0xFFu;
+
+    DayNightSettings.enabled = !!DayNightSettings.enabled;
+    if (DayNightSettings.light_startmin >= 1440)
+        DayNightSettings.light_startmin = 510;
+    if (DayNightSettings.night_startmin >= 1440)
+        DayNightSettings.night_startmin = 1170;
+    if (DayMode.screen_temperature < 10 || DayMode.screen_temperature > 251)
+        DayMode.screen_temperature = NEUTRAL_TEMP / 100;
+    if (NightMode.screen_temperature < 10 || NightMode.screen_temperature > 251)
+        NightMode.screen_temperature = 4200 / 100;
+    if (DayMode.led_brightness > 100)
+        DayMode.led_brightness = 100;
+    if (NightMode.led_brightness > 100)
+        NightMode.led_brightness = 100;
+    if (DayMode.brightness_level < 1 || DayMode.brightness_level > 5)
+        DayMode.brightness_level = 3;
+    if (NightMode.brightness_level < 1 || NightMode.brightness_level > 5)
+        NightMode.brightness_level = 1;
+
+    nightLightEnabled = DayNightSettings.enabled;
+    return true;
 }
 
-static void WriteNightLightSettings(void)
+static void ApplyMode(const daynight_mode *mode, bool isLightMode)
 {
-    IFile file;
-    Result res = 0;
-    res = IFile_Open(&file, ARCHIVE_SDMC, fsMakePath(PATH_EMPTY, ""),
-            fsMakePath(PATH_ASCII, "/luma/configDaynight.bin"), FS_OPEN_CREATE | FS_OPEN_WRITE);
-        
-    if(R_SUCCEEDED(res))
-    {
-        u64 total;
-        IFile_Write(&file, &total, &s_nightLight, sizeof(s_nightLight), 0);
-        IFile_Close(&file);
-    }
-}
+    u8 ledOverride = PctOverride_SetPercentage(PctOverride_SetEnabled(PCT_OVERRIDE_UNSET, true), mode->led_brightness);
+    SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(ledOverride);
 
-static void ApplyMode(bool ledSuppression, bool changeBrightness, u8 brightnessLevel, bool isLightMode)
-{
-    if(ledSuppression) Redshift_SuppressLeds();
+    // Change color temp, refer to ScreenFiltersMenu_RestoreSettings() from screen_filters.c
+    // tldr: make sure gsp properly has time to proceed or you get funny graphical glitches
+    svcSleepThread(20 * 1000 * 1000LL);
+    svcKernelSetState(0x10000, 2);
+    svcSleepThread(5 * 1000 * 100LL);
 
-    if(changeBrightness)
+    ScreenFiltersMenu_ApplyTemperature(mode->screen_temperature * 100);
+
+    svcKernelSetState(0x10000, 2);
+    svcSleepThread(5 * 1000 * 100LL);
+
+
+    if (mode->brightness_level >= 1 && mode->brightness_level <= 5)
     {
         backlight_controls s_backlight = {
             .abl_enabled = 0,
@@ -172,9 +196,9 @@ static void ApplyMode(bool ledSuppression, bool changeBrightness, u8 brightnessL
 
         cfguInit();
         CFG_GetConfigInfoBlk8(sizeof(backlight_controls), 0x50001, &s_backlight);            
-        if(s_backlight.brightness_level != brightnessLevel)
+        if(s_backlight.brightness_level != mode->brightness_level)
         {
-            s_backlight.brightness_level = brightnessLevel;
+            s_backlight.brightness_level = mode->brightness_level;
             CFG_SetConfigInfoBlk8(sizeof(backlight_controls), 0x50001, &s_backlight);
         }
         cfguExit();
@@ -186,22 +210,12 @@ static void ApplyMode(bool ledSuppression, bool changeBrightness, u8 brightnessL
 
 void ApplyLightMode(void)
 {
-    ApplyMode(
-        s_nightLight.light_ledSuppression,
-        s_nightLight.light_changeBrightness,
-        s_nightLight.light_brightnessLevel,
-        true
-    );
+    ApplyMode(&DayMode, true);
 }
 
 void ApplyNightMode(void)
 {
-    ApplyMode(
-        s_nightLight.night_ledSuppression,
-        s_nightLight.night_changeBrightness,
-        s_nightLight.night_brightnessLevel,
-        false
-    );
+    ApplyMode(&NightMode, false);
 }
 
 void Redshift_UpdateNightLightStatuses(void)
@@ -209,13 +223,78 @@ void Redshift_UpdateNightLightStatuses(void)
     char statusBuf[64];
     sprintf(statusBuf, ": %s%s", 
     lightModeActive ? "[Light" : "[Night", 
-    (!s_nightLight.use_nightMode || nightLightOverride) ? " Single Mode]" : " Switch Mode]");
+    nightLightOverride ? " Single Mode]" : " Switch Mode]");
 
     sprintf(nightLightMainMenuBuf, "Screen filters%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : "...");
     sprintf(nightLightSubMenuBuf, "Night/Light Config%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : ": [Disabled]");
 
     rosalinaMenu.items[1].title = nightLightMainMenuBuf;
     screenFiltersMenu.items[13].title = nightLightSubMenuBuf;
+}
+
+static void Redshift_AdjustSetting(int sel, int direction)
+{
+    daynight_mode *mode;
+
+    switch (sel)
+    {
+        case 0:
+            DayNightSettings.enabled = !DayNightSettings.enabled;
+            nightLightEnabled = DayNightSettings.enabled;
+            Redshift_UpdateNightLightStatuses();
+            break;
+        case 1:
+            mode = &DayMode;
+            goto adjust_brightness;
+        case 5:
+            mode = &NightMode;
+adjust_brightness:
+            mode->brightness_level = 1 + (mode->brightness_level - 1 + 5 + direction) % 5;
+            break;
+        case 2:
+            mode = &DayMode;
+            goto adjust_led_brightness;
+        case 6:
+            mode = &NightMode;
+adjust_led_brightness:
+            if (direction > 0)
+                mode->led_brightness = mode->led_brightness > 95 ? 0 : mode->led_brightness + 5;
+            else
+                mode->led_brightness = mode->led_brightness < 5 ? 100 : mode->led_brightness - 5;
+            break;
+        case 3:
+            if (direction > 0)
+                DayMode.screen_temperature = DayMode.screen_temperature >= 251 ? 10 : DayMode.screen_temperature + 1;
+            else
+                DayMode.screen_temperature = DayMode.screen_temperature <= 10 ? 251 : DayMode.screen_temperature - 1;
+            break;
+        case 7:
+            if (direction > 0)
+                NightMode.screen_temperature = NightMode.screen_temperature >= 251 ? 10 : NightMode.screen_temperature + 1;
+            else
+                NightMode.screen_temperature = NightMode.screen_temperature <= 10 ? 251 : NightMode.screen_temperature - 1;
+            break;
+    }
+}
+
+static void Redshift_AdjustTime(int sel, bool minute, int direction)
+{
+    u16 *value;
+
+    if (sel == 4)
+        value = &DayNightSettings.light_startmin;
+    else
+        value = &DayNightSettings.night_startmin;
+
+    if (minute)
+    {
+        u16 hour = *value / 60;
+        u16 currentMinute = *value % 60;
+        currentMinute = (currentMinute + 60 + 5 * direction) % 60;
+        *value = hour * 60 + currentMinute;
+    }
+    else
+        *value = (*value + 1440 + 60 * direction) % 1440;
 }
 
 void Redshift_ConfigureNightLightSettings(void)
@@ -226,7 +305,8 @@ void Redshift_ConfigureNightLightSettings(void)
     Draw_Unlock();
 
     int sel = 0;
-    u8 minBri = 0, maxBri = 5, hourMax = 23, minuteMax = 50;
+    bool timeEdit = false;
+    bool minuteSelected = false;
     char fmtbuf[0x40];
 
     do
@@ -235,116 +315,49 @@ void Redshift_ConfigureNightLightSettings(void)
 
         if (pressed & DIRECTIONAL_KEYS)
         {
-            if(pressed & KEY_DOWN)
+            if (timeEdit)
             {
-                if(++sel > 9) sel = 0;
+                if (pressed & KEY_LEFT)
+                    minuteSelected = false;
+                else if (pressed & KEY_RIGHT)
+                    minuteSelected = true;
+                else if (pressed & KEY_UP)
+                    Redshift_AdjustTime(sel, minuteSelected, 1);
+                else if (pressed & KEY_DOWN)
+                    Redshift_AdjustTime(sel, minuteSelected, -1);
+            }
+            else if(pressed & KEY_DOWN)
+            {
+                if (++sel > 8) sel = 0;
             }
             else if(pressed & KEY_UP)
             {
-                if(--sel < 0) sel = 9;
+                if (--sel < 0) sel = 8;
             }
             else if (pressed & KEY_RIGHT)
             {
-                switch(sel){
-                    case 0:
-                        s_nightLight.enabled = !s_nightLight.enabled;
-                        nightLightEnabled = s_nightLight.enabled;
-                        Redshift_UpdateNightLightStatuses();
-                    break;
-                    case 1:
-                        s_nightLight.light_brightnessLevel += 1;
-                        s_nightLight.light_brightnessLevel = s_nightLight.light_brightnessLevel > maxBri ? minBri : s_nightLight.light_brightnessLevel;
-                        if(s_nightLight.light_brightnessLevel == 0) s_nightLight.light_changeBrightness = false;
-                        else s_nightLight.light_changeBrightness = true;
-                    break;
-                    case 2:
-                        s_nightLight.light_ledSuppression = !s_nightLight.light_ledSuppression;
-                    break;
-                    case 3:
-                        s_nightLight.light_startHour += 1;
-                        s_nightLight.light_startHour = s_nightLight.light_startHour > hourMax ? 0 : s_nightLight.light_startHour;
-                    break;
-                    case 4:
-                        s_nightLight.light_startMinute += 10;
-                        s_nightLight.light_startMinute = s_nightLight.light_startMinute > minuteMax ? 0 : s_nightLight.light_startMinute;
-                    break;
-                    case 5:
-                        s_nightLight.use_nightMode = !s_nightLight.use_nightMode;
-                        Redshift_UpdateNightLightStatuses();
-                    break;
-                    case 6:
-                        s_nightLight.night_brightnessLevel += 1;
-                        s_nightLight.night_brightnessLevel = s_nightLight.night_brightnessLevel > maxBri ? minBri : s_nightLight.night_brightnessLevel;
-                        if(s_nightLight.night_brightnessLevel == 0) s_nightLight.night_changeBrightness = false;
-                        else s_nightLight.night_changeBrightness = true;
-                    break;
-                    case 7:
-                        s_nightLight.night_ledSuppression = !s_nightLight.night_ledSuppression;
-                    break;
-                    case 8:
-                        s_nightLight.night_startHour += 1;
-                        s_nightLight.night_startHour = s_nightLight.night_startHour > hourMax ? 0 : s_nightLight.night_startHour;
-                    break;
-                    case 9:
-                        s_nightLight.night_startMinute += 10;
-                        s_nightLight.night_startMinute = s_nightLight.night_startMinute > minuteMax ? 0 : s_nightLight.night_startMinute;
-                    break;
-                }
+                if (sel != 4 && sel != 8)
+                    Redshift_AdjustSetting(sel, 1);
             }
             else if (pressed & KEY_LEFT)
             {
-                switch(sel){
-                    case 0:
-                        s_nightLight.enabled = !s_nightLight.enabled;
-                        nightLightEnabled = s_nightLight.enabled;
-                        Redshift_UpdateNightLightStatuses();
-                    break;
-                    case 1:
-                        s_nightLight.light_brightnessLevel -= 1;
-                        s_nightLight.light_brightnessLevel = s_nightLight.light_brightnessLevel > maxBri ? maxBri : s_nightLight.light_brightnessLevel;
-                        if(s_nightLight.light_brightnessLevel == 0) s_nightLight.light_changeBrightness = false;
-                        else s_nightLight.light_changeBrightness = true;
-                    break;
-                    case 2:
-                        s_nightLight.light_ledSuppression = !s_nightLight.light_ledSuppression;
-                    break;
-                    case 3:
-                        s_nightLight.light_startHour -= 1;
-                        s_nightLight.light_startHour = s_nightLight.light_startHour > hourMax ? hourMax : s_nightLight.light_startHour;
-                    break;
-                    case 4:
-                        s_nightLight.light_startMinute -= 10;
-                        s_nightLight.light_startMinute = s_nightLight.light_startMinute > minuteMax ? minuteMax : s_nightLight.light_startMinute;
-                    break;
-                    case 5:
-                        s_nightLight.use_nightMode = !s_nightLight.use_nightMode;
-                        Redshift_UpdateNightLightStatuses();
-                    break;
-                    case 6:
-                        s_nightLight.night_brightnessLevel -= 1;
-                        s_nightLight.night_brightnessLevel = s_nightLight.night_brightnessLevel > maxBri ? maxBri : s_nightLight.night_brightnessLevel;
-                        if(s_nightLight.night_brightnessLevel == 0) s_nightLight.night_changeBrightness = false;
-                        else s_nightLight.night_changeBrightness = true;
-                    break;
-                    case 7:
-                        s_nightLight.night_ledSuppression = !s_nightLight.night_ledSuppression;
-                    break;
-                    case 8:
-                        s_nightLight.night_startHour -= 1;
-                        s_nightLight.night_startHour = s_nightLight.night_startHour > hourMax ? hourMax : s_nightLight.night_startHour;
-                    break;
-                    case 9:
-                        s_nightLight.night_startMinute -= 10;
-                        s_nightLight.night_startMinute = s_nightLight.night_startMinute > minuteMax ? minuteMax : s_nightLight.night_startMinute;
-                    break;
-                }
+                if (sel != 4 && sel != 8)
+                    Redshift_AdjustSetting(sel, -1);
+            }
+        }
+        else if (pressed & KEY_A)
+        {
+            if (sel == 4 || sel == 8)
+            {
+                timeEdit = !timeEdit;
+                minuteSelected = false;
             }
         }
         else if (pressed & KEY_START)
         {
-            WriteNightLightSettings();
             nightLightSettingsRead = true;
             Redshift_UpdateNightLightStatuses();
+            LumaConfig_SaveSettings();
             break;
         }
         else if (pressed & KEY_X) {
@@ -352,61 +365,86 @@ void Redshift_ConfigureNightLightSettings(void)
             Redshift_UpdateNightLightStatuses();
         }
         else if (pressed & KEY_B) {
-            break;
+            if(timeEdit) {
+                timeEdit = false;
+                minuteSelected = false;
+            } else {
+                break;
+            }
         }
 
         Draw_Lock();
-        Draw_ClearFramebuffer();
-        Draw_DrawMenuFrame("Night/Light - by Nutez, Sono");
+        Draw_DrawMenuFrame("Night/Light mode configuration");
         u32 posY = 40;
 
-        sprintf(fmtbuf, "%c Enable day/night mode: %s", (sel == 0 ? '>' : ' '), s_nightLight.enabled ? "[true]" : "[false]");
-        posY = Draw_DrawString(10, posY, COLOR_LIME, fmtbuf) + SPACING_Y;
+        sprintf(fmtbuf, "%c Enable day/night mode: %s", (sel == 0 ? '>' : ' '), DayNightSettings.enabled ? "[ENaboled]" : "[Disabled]");
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        if(s_nightLight.light_changeBrightness){
-            sprintf(fmtbuf, "%c Light Mode brightness: %i", (sel == 1 ? '>' : ' '), s_nightLight.light_brightnessLevel);
+        posY = Draw_DrawString(10, posY, COLOR_TITLE, "Light mode:") + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Light Mode brightness: %i             ", (sel == 1 ? '>' : ' '), DayMode.brightness_level);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Light Mode LED brightness: %u%%  ", (sel == 2 ? '>' : ' '), DayMode.led_brightness);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Light Mode temperature: %uK ", (sel == 3 ? '>' : ' '), DayMode.screen_temperature * 100);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Light Mode start time: ", (sel == 4 ? '>' : ' '));
+        Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf);
+        // I aien't making it do math for the X coordinates, do it yourself
+        Draw_DrawFormattedString(160, posY,
+            timeEdit && sel == 4 && !minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
+            "%02u", (unsigned)(DayNightSettings.light_startmin / 60));
+        Draw_DrawString(172, posY, COLOR_WHITE, ":");
+        Draw_DrawFormattedString(178, posY,
+            timeEdit && sel == 4 && minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
+            "%02u", (unsigned)(DayNightSettings.light_startmin % 60));
+        posY += SPACING_Y;
+
+        posY = Draw_DrawString(10, posY, COLOR_TITLE, "Night mode:") + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Night Mode brightness: %i             ", (sel == 5 ? '>' : ' '), NightMode.brightness_level);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Night Mode LED brightness: %u%%  ", (sel == 6 ? '>' : ' '), NightMode.led_brightness);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Night Mode temperature: %uK ", (sel == 7 ? '>' : ' '), NightMode.screen_temperature * 100);
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
+
+        sprintf(fmtbuf, "%c Night Mode start time: ", (sel == 8 ? '>' : ' '));
+        Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf);
+        Draw_DrawFormattedString(160, posY,
+            timeEdit && sel == 8 && !minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
+            "%02u", (unsigned)(DayNightSettings.night_startmin / 60));
+        Draw_DrawString(172, posY, COLOR_WHITE, ":");
+        Draw_DrawFormattedString(178, posY,
+            timeEdit && sel == 8 && minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
+            "%02u", (unsigned)(DayNightSettings.night_startmin % 60));
+        posY += SPACING_Y * 2;
+
+        if (timeEdit)
+            posY = Draw_DrawString(10, posY, COLOR_GRAY, "Left/Right to select. Up/Down to change it.") + SPACING_Y;
+        else
+            posY = Draw_DrawString(10, posY, COLOR_GRAY, "Up/Down to navigate. Left/Right to adjust") + SPACING_Y;
+        posY = Draw_DrawString(10, posY, COLOR_GRAY, "A to edit time. START to save. B to exit.") + SPACING_Y;
+        Draw_DrawString(10, posY, COLOR_WHITE, "X to freeze time check until reboot: ");
+        if (nightLightOverride) {
+            // again, do the math
+            posY = Draw_DrawString(232, posY, COLOR_GREEN, "ON ") + SPACING_Y;
         } else {
-            sprintf(fmtbuf, "%c Light Mode brightness: [don't change]", (sel == 1 ? '>' : ' '));
+            posY = Draw_DrawString(232, posY, COLOR_RED, "OFF") + SPACING_Y;
         }
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode suppress LEDs: %s", (sel == 2 ? '>' : ' '), s_nightLight.light_ledSuppression ? "[true]" : "[false]");
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Light Mode start hour: %i", (sel == 3 ? '>' : ' '), s_nightLight.light_startHour);
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Light Mode start minute: %i", (sel == 4 ? '>' : ' '), s_nightLight.light_startMinute);
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + (SPACING_Y);
-
-        sprintf(fmtbuf, "%c Enable Night Mode: %s", (sel == 5 ? '>' : ' '), s_nightLight.use_nightMode ? "[true]" : "[false]");
-        posY = Draw_DrawString(10, posY, COLOR_ORANGE, fmtbuf) + SPACING_Y;
-
-        if(s_nightLight.night_changeBrightness){
-            sprintf(fmtbuf, "%c Night Mode brightness: %i", (sel == 6 ? '>' : ' '), s_nightLight.night_brightnessLevel);
-        } else {
-            sprintf(fmtbuf, "%c Night Mode brightness: [don't change]", (sel == 6 ? '>' : ' '));
-        }
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Night Mode suppress LEDs: %s", (sel == 7 ? '>' : ' '), s_nightLight.night_ledSuppression ? "[true]" : "[false]");
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Night Mode start hour: %i", (sel == 8 ? '>' : ' '), s_nightLight.night_startHour);
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Night Mode start minute: %i", (sel == 9 ? '>' : ' '), s_nightLight.night_startMinute);
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + (SPACING_Y*2);
-
-        posY = Draw_DrawString(10, posY, COLOR_GREEN, "Controls:") + SPACING_Y;
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, " D-Pad to edit settings") + SPACING_Y;
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, " Press START to save. Press B to exit.") + SPACING_Y;
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, " Press X to stop time check until reboot.") + SPACING_Y;
-        posY = Draw_DrawString(10, posY, COLOR_TITLE, "Note: Changes applies after sleep/reboot.") + SPACING_Y;
-        if (nightLightOverride) posY = Draw_DrawString(10, posY, COLOR_RED, " [Time check overridden]") + SPACING_Y;
+        // That's not true yet, have to implement it lol
+        posY = Draw_DrawString(10, posY, COLOR_RED, "WARNING: other screen filter options and LED\noverride menus are unavailable when enabled.") + SPACING_Y;
 
         Draw_FlushFramebuffer();
         Draw_Unlock();
     }
     while (!menuShouldExit);
+
+    //leaving a note here: can't apply changes in the rosalina menu or you can get funny gpu glitches
 }

@@ -35,6 +35,7 @@
 #include "ifile.h"
 #include "luminance.h"
 #include "menu.h"
+#include "redshift/redshift.h"
 
 static Menu audioRoutingMenu = {
     "Audio routing menu",
@@ -51,7 +52,7 @@ Menu sysconfigMenu = {
     {
         { "Set volume slider override...", METHOD, .method=&SysConfigMenu_AdjustVolume},
         { "Control Wireless connection", METHOD, .method = &SysConfigMenu_ControlWifi },
-        { "Set LED master brightness override...", METHOD, .method = &SysConfigMenu_SetLedMasterBrightnessOverride },
+        { "Set LED master brightness override...", METHOD, .method = &SysConfigMenu_SetLedMasterBrightnessOverride, .visibility = &Redshift_IsDisabled },
         { "Set audio routing...", MENU, .menu = &audioRoutingMenu },
         { "Toggle Wireless", METHOD, .method = &SysConfigMenu_ToggleWireless },
         { "Toggle Power Button", METHOD, .method=&SysConfigMenu_TogglePowerButton },
@@ -64,14 +65,16 @@ Menu sysconfigMenu = {
 
 bool isConnectionForced = false;
 
-static Result SysConfigMenu_ApplyLedMasterBrightnessOverride(void)
+Result SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(u8 override)
 {
-    u8 override = lumaMcuConfig.ledMasterBrightnessOverride;
-
     // Round to nearest integer. 255 (max brightness) is the default value
     // We deliberately leave the POWER LED setting as "auto" instead of "off" so that the red POWER LED appears
     // regardless of setting. Note that the red POWER LED is not dimmable.
     u8 brightness = PctOverride_IsActive(override) ? (255 * PctOverride_GetPercentage(override) + 50) / 100 : 255;
+
+    // Let kernel know for MCURTC interception (to prevent PTM from setting
+    // pattern and brightness if we set override to 0%)
+    svcKernelSetState(0x10008, override);
 
     Result res = mcuHwcInit();
     if (R_SUCCEEDED(res))
@@ -89,10 +92,7 @@ static void SysConfigMenu_SetLedMasterBrightnessOverrideValue(u8 override)
         return;
 
     lumaMcuConfig.ledMasterBrightnessOverride = override;
-    // Let kernel know for MCURTC interception (to prevent PTM from setting
-    // pattern and brightness if we set override to 0%)
-    svcKernelSetState(0x10008, override);
-    SysConfigMenu_ApplyLedMasterBrightnessOverride();
+    SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(override);
     LumaConfig_SaveMcuConfig();
 }
 
@@ -718,7 +718,7 @@ void SysConfigMenu_RestoreSettings(void)
 
     // Entering sleep mode resets the LED master brightness
     if (PctOverride_IsActive(lumaMcuConfig.ledMasterBrightnessOverride) && isServiceUsable("mcu::HWC"))
-        SysConfigMenu_ApplyLedMasterBrightnessOverride();
+        SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(lumaMcuConfig.ledMasterBrightnessOverride);
 }
 
 static u8 SysConfigMenu_SampleVolumeSliderPercentage(void)

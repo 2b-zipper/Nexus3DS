@@ -37,22 +37,23 @@ typedef struct {
 } backlight_controls;
 
 typedef struct {
-   bool enabled;
-   u8 light_brightnessLevel;
-   bool light_ledSuppression;
-   u8 light_startHour;
-   u8 light_startMinute;
-   u8 night_brightnessLevel;
-   bool night_ledSuppression; 
-   u8 night_startHour;
-   u8 night_startMinute;
-   bool use_nightMode;
-   bool light_changeBrightness;
-   bool night_changeBrightness;
-} night_light_settings;
+   u8 enabled;
+   u16 light_startmin;
+   u16 night_startmin;
+} daynight_settings;
 
-void Redshift_ApplySavedFilter(u8 filterNo);
-void Redshift_SuppressLeds();
+typedef struct {
+   u8 flags; // unused yet
+   u8 brightness_level;
+   u8 led_brightness;
+   u8 screen_temperature; // divided by 100 to save space
+} daynight_mode;
+
+extern daynight_settings DayNightSettings;
+extern daynight_mode DayMode;
+extern daynight_mode NightMode;
+
+bool Redshift_IsDisabled();
 bool Redshift_ReadNightLightSettings();
 void Redshift_ApplyNightLightSettings();
 void ApplyLightMode();

@@ -36,6 +36,7 @@
 #include "menus/home_button_sim.h"
 #include "menus/screenshot_settings.h"
 #include "menus/screen_toggle.h"
+#include "redshift/redshift.h"
 #include "plugin/plgloader.h"
 
 extern bool PluginWatcher_isEnabled;
@@ -56,6 +57,10 @@ typedef struct CfgData {
 
     ScreenFilter topScreenFilter;
     ScreenFilter bottomScreenFilter;
+
+    daynight_settings dayNightSettings;
+    daynight_mode dayMode;
+    daynight_mode nightMode;
 
     u64 autobootTwlTitleId;
     u8 autobootCtrAppmemtype;
@@ -151,7 +156,7 @@ void LumaConfig_ConvertComboToString(char *out, u32 combo)
         out[-1] = 0;
 }
 
-static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, const CfgData *cfg)
+static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, size_t outSize, const CfgData *cfg)
 {
     char lumaVerStr[64];
     char lumaRevSuffixStr[16];
@@ -231,8 +236,8 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, const CfgData *cfg)
         floatToString(bottomScreenFilterContrastStrs[ch], cfg->bottomScreenFilter.contrast[ch], 6, false);
     }
 
-    int n = sprintf(
-        out, (const char *)config_template_ini,
+    int n = snprintf(
+        out, outSize, (const char *)config_template_ini,
         lumaVerStr, lumaRevSuffixStr,
 
         (int)cfg->formatVersionMajor, (int)cfg->formatVersionMinor,
@@ -259,6 +264,19 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, const CfgData *cfg)
         topScreenFilterContrastStrs[0], topScreenFilterContrastStrs[1], topScreenFilterContrastStrs[2],
         bottomScreenFilterContrastStrs[0], bottomScreenFilterContrastStrs[1], bottomScreenFilterContrastStrs[2],
         (int)cfg->topScreenFilter.invert, (int)cfg->bottomScreenFilter.invert,
+
+        (int)(cfg->dayNightSettings.enabled != 0),
+        (int)cfg->dayMode.brightness_level,
+        (int)cfg->dayMode.led_brightness,
+        (int)cfg->dayMode.screen_temperature * 100,
+        (int)(cfg->dayNightSettings.light_startmin / 60),
+        (int)(cfg->dayNightSettings.light_startmin % 60),
+        (int)cfg->nightMode.brightness_level,
+        (int)cfg->nightMode.led_brightness,
+        (int)cfg->nightMode.screen_temperature * 100,
+        (int)(cfg->dayNightSettings.night_startmin / 60),
+        (int)(cfg->dayNightSettings.night_startmin % 60),
+
         cfg->autobootTwlTitleId, (int)cfg->autobootCtrAppmemtype, (int)cfg->autobootCtrUseNs,
         (unsigned int) cfg->screenshotFolder,
         (int)((cfg->screenshotFlags >> 0) & 1),
@@ -269,7 +287,7 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, const CfgData *cfg)
         screenToggleComboStr
     );
 
-    return n < 0 ? 0 : (size_t)n;
+    return n < 0 || (size_t)n >= outSize ? 0 : (size_t)n;
 }
 
 void LumaConfig_RequestSaveSettings(void) {
@@ -278,7 +296,7 @@ void LumaConfig_RequestSaveSettings(void) {
 
 Result LumaConfig_SaveSettings(void)
 {
-    char inibuf[0x2000 + 0x400]; // eyeballed. TODO use #embed
+    static char inibuf[0x2000 + 0x600]; // eyeballed. TODO use #embed. More is allocated for nexus
 
     Result res;
 
@@ -332,6 +350,9 @@ Result LumaConfig_SaveSettings(void)
     configData.ntpTzOffetMinutes = (s16)lastNtpTzOffset;
     configData.topScreenFilter = topScreenFilter;
     configData.bottomScreenFilter = bottomScreenFilter;
+    configData.dayNightSettings = DayNightSettings;
+    configData.dayMode = DayMode;
+    configData.nightMode = NightMode;
     configData.autobootTwlTitleId = autobootTwlTitleId;
     configData.autobootCtrAppmemtype = autobootCtrAppmemtype;
     configData.autobootCtrUseNs = autobootCtrUseNs;
@@ -346,12 +367,9 @@ Result LumaConfig_SaveSettings(void)
     configData.screenToggleTarget = screenToggleTarget;
     configData.screenToggleCombo = screenToggleCombo;
 
-    size_t n = LumaConfig_SaveLumaIniConfigToStr(inibuf, &configData);
-
-    // FIXME: this is UB we should port snprintf sometime (as well as fix other tech debt in Rosalina)
-    if (n + 1 >= sizeof(inibuf)) {
-        __builtin_trap();
-    }
+    size_t n = LumaConfig_SaveLumaIniConfigToStr(inibuf, sizeof(inibuf), &configData);
+    if (n == 0)
+        return -1;
 
     FS_ArchiveID archiveId = isSdMode ? ARCHIVE_SDMC : ARCHIVE_NAND_RW;
     if (n > 0)
@@ -359,11 +377,13 @@ Result LumaConfig_SaveSettings(void)
     else
         res = -1;
 
-    if(R_SUCCEEDED(res))
+    if (R_SUCCEEDED(res))
+    {
         res = IFile_SetSize(&file, n);
-    if(R_SUCCEEDED(res))
-        res = IFile_Write(&file, &total, inibuf, n, 0);
-    IFile_Close(&file);
+        if (R_SUCCEEDED(res))
+            res = IFile_Write(&file, &total, inibuf, n, 0);
+        IFile_Close(&file);
+    }
 
     return res;
 }

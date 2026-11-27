@@ -249,11 +249,6 @@ static void handleShellNotification(u32 notificationId)
         // and shell close, then NS demuxes it and fires 0x213 and 0x214.
         handleShellOpened();
 
-        if(nightLightSettingsRead && nightLightEnabled)
-        {
-            Redshift_ApplyNightLightSettings();
-        }
-
         if(wifiOnBeforeSleep && sleepCutWifi && isServiceUsable("nwm::EXT")){
             nwmExtInit();
             NWMEXT_ControlWirelessEnabled(true);

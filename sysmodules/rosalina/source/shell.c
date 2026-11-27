@@ -29,6 +29,7 @@
 #include "utils.h"
 #include "screen_filters.h"
 #include "menus/sysconfig.h"
+#include "redshift/redshift.h"
 
 void handleShellOpened(void)
 {
@@ -39,8 +40,13 @@ void handleShellOpened(void)
     // clock and reset, otherwise we'll cause core1 to be in a waitstate
     // forever (if we access a GPU reg while the GPU block's clock is off).
     // (GSP does its init before registering its services)
-    if (isServiceUsable("gsp::Gpu"))
-        ScreenFiltersMenu_RestoreSettings();
+    if (isServiceUsable("gsp::Gpu")) {
+        if(!nightLightEnabled) {
+            ScreenFiltersMenu_RestoreSettings();
+        } else if(nightLightSettingsRead && nightLightEnabled) {
+            Redshift_ApplyNightLightSettings();
+        }
+    }
 
     // Volume override, audio routing, LED master brightness override
     SysConfigMenu_RestoreSettings();

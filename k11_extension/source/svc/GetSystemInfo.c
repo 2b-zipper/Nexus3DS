@@ -54,7 +54,7 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                 case 1:
                     *out = cfwInfo.commitHash;
                     break;
-                // 2 is luma's config version, unused to avoid conflicts.
+                // 2 is luma's config version, moved to 79 to avoid conflicts.
                 case 3:
                     *out = cfwInfo.config;
                     break;
@@ -142,6 +142,15 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                 case 0x116:
                 case 0x117:
                     *out = cfwInfo.bottomScreenFilter.contrastEnc[1 + param - 0x116];
+                    break;
+                case 0x170:
+                    *out = cfwInfo.DayNightSettings;
+                    break;
+                case 0x171:
+                    *out = cfwInfo.DayMode;
+                    break;
+                case 0x172:
+                    *out = cfwInfo.NightMode;
                     break;
                 case 0x180:
                     *out = cfwInfo.pluginLoaderFlags;

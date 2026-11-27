@@ -156,6 +156,10 @@ u32 installK11Extension(u8 *pos, u32 size, bool needToInitSd, u32 baseK11VA, u32
             ScreenFiltersCfgData topScreenFilter;
             ScreenFiltersCfgData bottomScreenFilter;
 
+            u32 DayNightSettings;
+            u32 DayMode;
+            u32 NightMode;
+
             u64 autobootTwlTitleId;
             u8 autobootCtrAppmemtype;
             bool autobootCtrUseNs;
@@ -250,6 +254,9 @@ u32 installK11Extension(u8 *pos, u32 size, bool needToInitSd, u32 baseK11VA, u32
     info->ntpTzOffetMinutes = configData.ntpTzOffetMinutes;
     info->topScreenFilter = configData.topScreenFilter;
     info->bottomScreenFilter = configData.bottomScreenFilter;
+    info->DayNightSettings = configData.DayNightSettings;
+    info->DayMode = configData.DayMode;
+    info->NightMode = configData.NightMode;
     info->autobootTwlTitleId = configData.autobootTwlTitleId;
     info->autobootCtrAppmemtype = configData.autobootCtrAppmemtype;
     info->autobootCtrUseNs = configData.autobootCtrUseNs;

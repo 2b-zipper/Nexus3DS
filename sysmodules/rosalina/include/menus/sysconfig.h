@@ -35,6 +35,7 @@ extern bool isConnectionForced;
 void SysConfigMenu_UpdateStatus(bool control);
 void SysConfigMenu_RestoreSettings(void);
 Result SysConfigMenu_ApplyAudioRouting(void);
+Result SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(u8 override);
 
 void SysConfigMenu_SetLedMasterBrightnessOverride(void);
 void SysConfigMenu_SetAudioRoutingAuto(void);

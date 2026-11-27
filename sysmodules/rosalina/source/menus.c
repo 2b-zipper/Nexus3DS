@@ -316,9 +316,9 @@ void RosalinaMenu_ShowCredits(void)
                 "  Luma3DS contributors, libctru contributors,\n"
                 "  other people\n\n"
                 "People who made this fork possible:\n"
-                "  DullPointer, Tekito-256, Gruetzig, cooolgamer,\n"
-                "  suprdratts/hide0123, Pixel-Pop, 2b-zipper\n"
-                "  blurro, Alexyo21"
+                "  DullPointer, Nutez, Sono, Tekito-256,\n"
+                "  Gruetzig, cooolgamer, suprdratts/hide0123,\n"
+                "  Pixel-Pop, 2b-zipper, blurro, Alexyo21"
             ));
 
         Draw_FlushFramebuffer();

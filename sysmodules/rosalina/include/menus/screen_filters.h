@@ -46,6 +46,7 @@ extern ScreenFilter bottomScreenFilter;
 
 void ScreenFiltersMenu_RestoreSettings(void);
 void ScreenFiltersMenu_LoadConfig(void);
+void ScreenFiltersMenu_ApplyTemperature(u16 cct);
 
 void ScreenFiltersMenu_SetDefault(void);            // 6500K (default)
 

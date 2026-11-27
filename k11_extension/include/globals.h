@@ -162,6 +162,10 @@ typedef struct CfwInfo
     ScreenFiltersCfgData topScreenFilter;
     ScreenFiltersCfgData bottomScreenFilter;
 
+    u32 DayNightSettings;
+    u32 DayMode;
+    u32 NightMode;
+
     u64 autobootTwlTitleId;
     u8 autobootCtrAppmemtype;
     bool autobootCtrUseNs;
