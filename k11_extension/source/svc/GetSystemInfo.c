@@ -144,13 +144,13 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                     *out = cfwInfo.bottomScreenFilter.contrastEnc[1 + param - 0x116];
                     break;
                 case 0x170:
-                    *out = cfwInfo.DayNightSettings;
+                    *out = cfwInfo.dayNightSettings;
                     break;
                 case 0x171:
-                    *out = cfwInfo.DayMode;
+                    *out = cfwInfo.dayMode;
                     break;
                 case 0x172:
-                    *out = cfwInfo.NightMode;
+                    *out = cfwInfo.nightMode;
                     break;
                 case 0x180:
                     *out = cfwInfo.pluginLoaderFlags;

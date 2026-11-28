@@ -58,20 +58,20 @@ bool nightModeActive = false;
 static char nightLightMainMenuBuf[128 + 1];
 static char nightLightSubMenuBuf[128 + 1];
 
-daynight_settings DayNightSettings = {
+daynight_settings dayNightSettings = {
     .enabled = false,
     .light_startmin = 510,
     .night_startmin = 1170,
 };
 
-daynight_mode DayMode = {
+daynight_mode dayMode = {
     .flags = 0,
     .brightness_level = 4,
     .led_brightness = 100,
     .screen_temperature = NEUTRAL_TEMP / 100,
 };
 
-daynight_mode NightMode = {
+daynight_mode nightMode = {
     .flags = 0,
     .brightness_level = 1,
     .led_brightness = 10,
@@ -79,12 +79,25 @@ daynight_mode NightMode = {
 };
 
 bool Redshift_IsDisabled(void) {
-    return !DayNightSettings.enabled;
+    return !dayNightSettings.enabled;
+}
+
+u16 Redshift_GetActiveScreenTemperature(void)
+{
+    if (!nightLightEnabled)
+        return 0;
+
+    if (lightModeActive)
+        return dayMode.screen_temperature * 100;
+    if (nightModeActive)
+        return nightMode.screen_temperature * 100;
+
+    return 0;
 }
 
 void Redshift_ApplyNightLightSettings(void)
 {
-    if (!DayNightSettings.enabled)
+    if (!dayNightSettings.enabled)
     {
         SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(lumaMcuConfig.ledMasterBrightnessOverride);
         return;
@@ -96,9 +109,9 @@ void Redshift_ApplyNightLightSettings(void)
         u64 dayTime = timeInSeconds % 86400;
         u16 minuteOfDay = (dayTime / 60) % 1440;
 
-        if (minuteOfDay >= DayNightSettings.night_startmin || minuteOfDay < DayNightSettings.light_startmin)
+        if (minuteOfDay >= dayNightSettings.night_startmin || minuteOfDay < dayNightSettings.light_startmin)
         {
-            ApplyNightMode();
+            ApplynightMode();
         }
         else
         {
@@ -113,7 +126,7 @@ void Redshift_ApplyNightLightSettings(void)
         }
         else if(nightModeActive)
         {
-            ApplyNightMode();
+            ApplynightMode();
         }
     }
 }
@@ -124,49 +137,49 @@ bool Redshift_ReadNightLightSettings(void)
         return true;
 
     s64 out;
-    u32 dayNightSettings, lightMode, nightMode;
+    u32 regDayNightSettings, regLightMode, regnightMode;
 
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x170)))
         return false;
-    dayNightSettings = (u32)out;
+    regDayNightSettings = (u32)out;
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x171)))
         return false;
-    lightMode = (u32)out;
+    regLightMode = (u32)out;
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x172)))
         return false;
-    nightMode = (u32)out;
+    regnightMode = (u32)out;
 
-    DayNightSettings.enabled = dayNightSettings & 1u;
-    DayNightSettings.light_startmin = (dayNightSettings >> 1) & 0xFFFu;
-    DayNightSettings.night_startmin = (dayNightSettings >> 13) & 0xFFFu;
-    DayMode.flags = lightMode & 0xFFu;
-    DayMode.brightness_level = (lightMode >> 8) & 0xFFu;
-    DayMode.led_brightness = (lightMode >> 16) & 0xFFu;
-    DayMode.screen_temperature = (lightMode >> 24) & 0xFFu;
-    NightMode.flags = nightMode & 0xFFu;
-    NightMode.brightness_level = (nightMode >> 8) & 0xFFu;
-    NightMode.led_brightness = (nightMode >> 16) & 0xFFu;
-    NightMode.screen_temperature = (nightMode >> 24) & 0xFFu;
+    dayNightSettings.enabled = regDayNightSettings & 1u;
+    dayNightSettings.light_startmin = (regDayNightSettings >> 1) & 0xFFFu;
+    dayNightSettings.night_startmin = (regDayNightSettings >> 13) & 0xFFFu;
+    dayMode.flags = regLightMode & 0xFFu;
+    dayMode.brightness_level = (regLightMode >> 8) & 0xFFu;
+    dayMode.led_brightness = (regLightMode >> 16) & 0xFFu;
+    dayMode.screen_temperature = (regLightMode >> 24) & 0xFFu;
+    nightMode.flags = regnightMode & 0xFFu;
+    nightMode.brightness_level = (regnightMode >> 8) & 0xFFu;
+    nightMode.led_brightness = (regnightMode >> 16) & 0xFFu;
+    nightMode.screen_temperature = (regnightMode >> 24) & 0xFFu;
 
-    DayNightSettings.enabled = !!DayNightSettings.enabled;
-    if (DayNightSettings.light_startmin >= 1440)
-        DayNightSettings.light_startmin = 510;
-    if (DayNightSettings.night_startmin >= 1440)
-        DayNightSettings.night_startmin = 1170;
-    if (DayMode.screen_temperature < 10 || DayMode.screen_temperature > 251)
-        DayMode.screen_temperature = NEUTRAL_TEMP / 100;
-    if (NightMode.screen_temperature < 10 || NightMode.screen_temperature > 251)
-        NightMode.screen_temperature = 4200 / 100;
-    if (DayMode.led_brightness > 100)
-        DayMode.led_brightness = 100;
-    if (NightMode.led_brightness > 100)
-        NightMode.led_brightness = 100;
-    if (DayMode.brightness_level < 1 || DayMode.brightness_level > 5)
-        DayMode.brightness_level = 3;
-    if (NightMode.brightness_level < 1 || NightMode.brightness_level > 5)
-        NightMode.brightness_level = 1;
+    dayNightSettings.enabled = !!dayNightSettings.enabled;
+    if (dayNightSettings.light_startmin >= 1440)
+        dayNightSettings.light_startmin = 510;
+    if (dayNightSettings.night_startmin >= 1440)
+        dayNightSettings.night_startmin = 1170;
+    if (dayMode.screen_temperature < 10 || dayMode.screen_temperature > 251)
+        dayMode.screen_temperature = NEUTRAL_TEMP / 100;
+    if (nightMode.screen_temperature < 10 || nightMode.screen_temperature > 251)
+        nightMode.screen_temperature = 4200 / 100;
+    if (dayMode.led_brightness > 100)
+        dayMode.led_brightness = 100;
+    if (nightMode.led_brightness > 100)
+        nightMode.led_brightness = 100;
+    if (dayMode.brightness_level < 1 || dayMode.brightness_level > 5)
+        dayMode.brightness_level = 3;
+    if (nightMode.brightness_level < 1 || nightMode.brightness_level > 5)
+        nightMode.brightness_level = 1;
 
-    nightLightEnabled = DayNightSettings.enabled;
+    nightLightEnabled = dayNightSettings.enabled;
     return true;
 }
 
@@ -175,17 +188,9 @@ static void ApplyMode(const daynight_mode *mode, bool isLightMode)
     u8 ledOverride = PctOverride_SetPercentage(PctOverride_SetEnabled(PCT_OVERRIDE_UNSET, true), mode->led_brightness);
     SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(ledOverride);
 
-    // Change color temp, refer to ScreenFiltersMenu_RestoreSettings() from screen_filters.c
-    // tldr: make sure gsp properly has time to proceed or you get funny graphical glitches
-    svcSleepThread(20 * 1000 * 1000LL);
-    svcKernelSetState(0x10000, 2);
-    svcSleepThread(5 * 1000 * 100LL);
-
-    ScreenFiltersMenu_ApplyTemperature(mode->screen_temperature * 100);
-
-    svcKernelSetState(0x10000, 2);
-    svcSleepThread(5 * 1000 * 100LL);
-
+    lightModeActive = isLightMode;
+    nightModeActive = !isLightMode;
+    ScreenFiltersMenu_RestoreSettings();
 
     if (mode->brightness_level >= 1 && mode->brightness_level <= 5)
     {
@@ -204,18 +209,16 @@ static void ApplyMode(const daynight_mode *mode, bool isLightMode)
         cfguExit();
     }
 
-    lightModeActive = isLightMode;
-    nightModeActive = !isLightMode;
 }
 
 void ApplyLightMode(void)
 {
-    ApplyMode(&DayMode, true);
+    ApplyMode(&dayMode, true);
 }
 
-void ApplyNightMode(void)
+void ApplynightMode(void)
 {
-    ApplyMode(&NightMode, false);
+    ApplyMode(&nightMode, false);
 }
 
 void Redshift_UpdateNightLightStatuses(void)
@@ -239,23 +242,23 @@ static void Redshift_AdjustSetting(int sel, int direction)
     switch (sel)
     {
         case 0:
-            DayNightSettings.enabled = !DayNightSettings.enabled;
-            nightLightEnabled = DayNightSettings.enabled;
+            dayNightSettings.enabled = !dayNightSettings.enabled;
+            nightLightEnabled = dayNightSettings.enabled;
             Redshift_UpdateNightLightStatuses();
             break;
         case 1:
-            mode = &DayMode;
+            mode = &dayMode;
             goto adjust_brightness;
         case 5:
-            mode = &NightMode;
+            mode = &nightMode;
 adjust_brightness:
             mode->brightness_level = 1 + (mode->brightness_level - 1 + 5 + direction) % 5;
             break;
         case 2:
-            mode = &DayMode;
+            mode = &dayMode;
             goto adjust_led_brightness;
         case 6:
-            mode = &NightMode;
+            mode = &nightMode;
 adjust_led_brightness:
             if (direction > 0)
                 mode->led_brightness = mode->led_brightness > 95 ? 0 : mode->led_brightness + 5;
@@ -264,15 +267,15 @@ adjust_led_brightness:
             break;
         case 3:
             if (direction > 0)
-                DayMode.screen_temperature = DayMode.screen_temperature >= 251 ? 10 : DayMode.screen_temperature + 1;
+                dayMode.screen_temperature = dayMode.screen_temperature >= 251 ? 10 : dayMode.screen_temperature + 1;
             else
-                DayMode.screen_temperature = DayMode.screen_temperature <= 10 ? 251 : DayMode.screen_temperature - 1;
+                dayMode.screen_temperature = dayMode.screen_temperature <= 10 ? 251 : dayMode.screen_temperature - 1;
             break;
         case 7:
             if (direction > 0)
-                NightMode.screen_temperature = NightMode.screen_temperature >= 251 ? 10 : NightMode.screen_temperature + 1;
+                nightMode.screen_temperature = nightMode.screen_temperature >= 251 ? 10 : nightMode.screen_temperature + 1;
             else
-                NightMode.screen_temperature = NightMode.screen_temperature <= 10 ? 251 : NightMode.screen_temperature - 1;
+                nightMode.screen_temperature = nightMode.screen_temperature <= 10 ? 251 : nightMode.screen_temperature - 1;
             break;
     }
 }
@@ -282,9 +285,9 @@ static void Redshift_AdjustTime(int sel, bool minute, int direction)
     u16 *value;
 
     if (sel == 4)
-        value = &DayNightSettings.light_startmin;
+        value = &dayNightSettings.light_startmin;
     else
-        value = &DayNightSettings.night_startmin;
+        value = &dayNightSettings.night_startmin;
 
     if (minute)
     {
@@ -377,18 +380,18 @@ void Redshift_ConfigureNightLightSettings(void)
         Draw_DrawMenuFrame("Night/Light mode configuration");
         u32 posY = 40;
 
-        sprintf(fmtbuf, "%c Enable day/night mode: %s", (sel == 0 ? '>' : ' '), DayNightSettings.enabled ? "[ENaboled]" : "[Disabled]");
+        sprintf(fmtbuf, "%c Enable day/night mode: %s", (sel == 0 ? '>' : ' '), dayNightSettings.enabled ? "[ENaboled]" : "[Disabled]");
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
         posY = Draw_DrawString(10, posY, COLOR_TITLE, "Light mode:") + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode brightness: %i             ", (sel == 1 ? '>' : ' '), DayMode.brightness_level);
+        sprintf(fmtbuf, "%c Light Mode brightness: %i             ", (sel == 1 ? '>' : ' '), dayMode.brightness_level);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode LED brightness: %u%%  ", (sel == 2 ? '>' : ' '), DayMode.led_brightness);
+        sprintf(fmtbuf, "%c Light Mode LED brightness: %u%%  ", (sel == 2 ? '>' : ' '), dayMode.led_brightness);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode temperature: %uK ", (sel == 3 ? '>' : ' '), DayMode.screen_temperature * 100);
+        sprintf(fmtbuf, "%c Light Mode temperature: %uK ", (sel == 3 ? '>' : ' '), dayMode.screen_temperature * 100);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
         sprintf(fmtbuf, "%c Light Mode start time: ", (sel == 4 ? '>' : ' '));
@@ -396,33 +399,33 @@ void Redshift_ConfigureNightLightSettings(void)
         // I aien't making it do math for the X coordinates, do it yourself
         Draw_DrawFormattedString(160, posY,
             timeEdit && sel == 4 && !minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
-            "%02u", (unsigned)(DayNightSettings.light_startmin / 60));
+            "%02u", (unsigned)(dayNightSettings.light_startmin / 60));
         Draw_DrawString(172, posY, COLOR_WHITE, ":");
         Draw_DrawFormattedString(178, posY,
             timeEdit && sel == 4 && minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
-            "%02u", (unsigned)(DayNightSettings.light_startmin % 60));
+            "%02u", (unsigned)(dayNightSettings.light_startmin % 60));
         posY += SPACING_Y;
 
         posY = Draw_DrawString(10, posY, COLOR_TITLE, "Night mode:") + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Night Mode brightness: %i             ", (sel == 5 ? '>' : ' '), NightMode.brightness_level);
+        sprintf(fmtbuf, "%c Night Mode brightness: %i             ", (sel == 5 ? '>' : ' '), nightMode.brightness_level);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Night Mode LED brightness: %u%%  ", (sel == 6 ? '>' : ' '), NightMode.led_brightness);
+        sprintf(fmtbuf, "%c Night Mode LED brightness: %u%%  ", (sel == 6 ? '>' : ' '), nightMode.led_brightness);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Night Mode temperature: %uK ", (sel == 7 ? '>' : ' '), NightMode.screen_temperature * 100);
+        sprintf(fmtbuf, "%c Night Mode temperature: %uK ", (sel == 7 ? '>' : ' '), nightMode.screen_temperature * 100);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
         sprintf(fmtbuf, "%c Night Mode start time: ", (sel == 8 ? '>' : ' '));
         Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf);
         Draw_DrawFormattedString(160, posY,
             timeEdit && sel == 8 && !minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
-            "%02u", (unsigned)(DayNightSettings.night_startmin / 60));
+            "%02u", (unsigned)(dayNightSettings.night_startmin / 60));
         Draw_DrawString(172, posY, COLOR_WHITE, ":");
         Draw_DrawFormattedString(178, posY,
             timeEdit && sel == 8 && minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
-            "%02u", (unsigned)(DayNightSettings.night_startmin % 60));
+            "%02u", (unsigned)(dayNightSettings.night_startmin % 60));
         posY += SPACING_Y * 2;
 
         if (timeEdit)
@@ -437,9 +440,6 @@ void Redshift_ConfigureNightLightSettings(void)
         } else {
             posY = Draw_DrawString(232, posY, COLOR_RED, "OFF") + SPACING_Y;
         }
-
-        // That's not true yet, have to implement it lol
-        posY = Draw_DrawString(10, posY, COLOR_RED, "WARNING: other screen filter options and LED\noverride menus are unavailable when enabled.") + SPACING_Y;
 
         Draw_FlushFramebuffer();
         Draw_Unlock();

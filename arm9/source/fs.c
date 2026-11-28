@@ -526,7 +526,11 @@ bool doLumaUpgradeProcess(void)
 
     // Clean up some of the old files
     fileDelete("sdmc:/luma/config.bin");
+    fileDelete("sdmc:/luma/configExtra.bin");
+    fileDelete("sdmc:/luma/configDaynight.bin");
     if (!noNandWrites) fileDelete("nand:/rw/luma/config.bin");
+    if (!noNandWrites) fileDelete("nand:/rw/luma/configExtra.bin");
+    if (!noNandWrites) fileDelete("nand:/rw/luma/configDaynight.bin");
 
     createDir("sdmc:/luma/payloads");
     if (!noNandWrites) createDir("nand:/rw/luma/payloads");

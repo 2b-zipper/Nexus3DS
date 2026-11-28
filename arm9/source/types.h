@@ -89,9 +89,9 @@ typedef struct CfgData {
     ScreenFiltersCfgData topScreenFilter;
     ScreenFiltersCfgData bottomScreenFilter;
 
-    u32 DayNightSettings;
-    u32 DayMode;
-    u32 NightMode;
+    u32 dayNightSettings;
+    u32 dayMode;
+    u32 nightMode;
 
     u64 autobootTwlTitleId;
     u8 autobootCtrAppmemtype;

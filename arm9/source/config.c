@@ -572,55 +572,55 @@ static int configIniHandler(void* user, const char* section, const char* name, c
         if (strcmp(name, "daynight_enabled") == 0) {
             bool enabled;
             CHECK_PARSE_OPTION(parseBoolOption(&enabled, value));
-            cfg->DayNightSettings = enabled ? (cfg->DayNightSettings | 1u) : (cfg->DayNightSettings & ~1u);
+            cfg->dayNightSettings = enabled ? (cfg->dayNightSettings | 1u) : (cfg->dayNightSettings & ~1u);
             return 1;
         } else if (strcmp(name, "daynight_light_brightness_level") == 0) {
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1, 5));
-            cfg->DayMode = (cfg->DayMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
-            cfg->DayMode |= 1u;
+            cfg->dayMode = (cfg->dayMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
+            cfg->dayMode |= 1u;
             return 1;
         } else if (strcmp(name, "daynight_light_led_brightness") == 0) {
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 100));
-            cfg->DayMode = (cfg->DayMode & ~((u32)0xFF << 16)) | ((u32)opt << 16);
-            cfg->DayMode |= 1u;
+            cfg->dayMode = (cfg->dayMode & ~((u32)0xFF << 16)) | ((u32)opt << 16);
+            cfg->dayMode |= 1u;
             return 1;
         } else if (strcmp(name, "daynight_light_screen_temp") == 0) { // divided by 100 to save bits
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1000, 25100));
-            cfg->DayMode = (cfg->DayMode & ~((u32)0xFF << 24)) | ((u32)((opt + 50) / 100) << 24);
+            cfg->dayMode = (cfg->dayMode & ~((u32)0xFF << 24)) | ((u32)((opt + 50) / 100) << 24);
             return 1;
         } else if (strcmp(name, "daynight_light_start_hour") == 0) { // stored as minutes only, so it's converted
-            s64 minute = ((cfg->DayNightSettings >> 1) & 0xFFF) % 60;
+            s64 minute = ((cfg->dayNightSettings >> 1) & 0xFFF) % 60;
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 23));
-            cfg->DayNightSettings = (cfg->DayNightSettings & ~((u32)0xFFF << 1)) | ((u32)(opt * 60 + minute) << 1);
+            cfg->dayNightSettings = (cfg->dayNightSettings & ~((u32)0xFFF << 1)) | ((u32)(opt * 60 + minute) << 1);
             return 1;
         } else if (strcmp(name, "daynight_light_start_minute") == 0) { // same here
-            s64 hour = ((cfg->DayNightSettings >> 1) & 0xFFF) / 60;
+            s64 hour = ((cfg->dayNightSettings >> 1) & 0xFFF) / 60;
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 59));
-            cfg->DayNightSettings = (cfg->DayNightSettings & ~((u32)0xFFF << 1)) | ((u32)(hour * 60 + opt) << 1);
+            cfg->dayNightSettings = (cfg->dayNightSettings & ~((u32)0xFFF << 1)) | ((u32)(hour * 60 + opt) << 1);
             return 1;
         } else if (strcmp(name, "daynight_night_brightness_level") == 0) {
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1, 5));
-            cfg->NightMode = (cfg->NightMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
-            cfg->NightMode |= 1u;
+            cfg->nightMode = (cfg->nightMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
+            cfg->nightMode |= 1u;
             return 1;
         } else if (strcmp(name, "daynight_night_led_brightness") == 0) {
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 100));
-            cfg->NightMode = (cfg->NightMode & ~((u32)0xFF << 16)) | ((u32)opt << 16);
-            cfg->NightMode |= 1u;
+            cfg->nightMode = (cfg->nightMode & ~((u32)0xFF << 16)) | ((u32)opt << 16);
+            cfg->nightMode |= 1u;
             return 1;
         } else if (strcmp(name, "daynight_night_screen_temp") == 0) {
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1000, 25100));
-            cfg->NightMode = (cfg->NightMode & ~((u32)0xFF << 24)) | ((u32)((opt + 50) / 100) << 24);
+            cfg->nightMode = (cfg->nightMode & ~((u32)0xFF << 24)) | ((u32)((opt + 50) / 100) << 24);
             return 1;
         } else if (strcmp(name, "daynight_night_start_hour") == 0) {
-            s64 minute = ((cfg->DayNightSettings >> 13) & 0xFFF) % 60;
+            s64 minute = ((cfg->dayNightSettings >> 13) & 0xFFF) % 60;
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 23));
-            cfg->DayNightSettings = (cfg->DayNightSettings & ~((u32)0xFFF << 13)) | ((u32)(opt * 60 + minute) << 13);
+            cfg->dayNightSettings = (cfg->dayNightSettings & ~((u32)0xFFF << 13)) | ((u32)(opt * 60 + minute) << 13);
             return 1;
         } else if (strcmp(name, "daynight_night_start_minute") == 0) {
-            s64 hour = ((cfg->DayNightSettings >> 13) & 0xFFF) / 60;
+            s64 hour = ((cfg->dayNightSettings >> 13) & 0xFFF) / 60;
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 59));
-            cfg->DayNightSettings = (cfg->DayNightSettings & ~((u32)0xFFF << 13)) | ((u32)(hour * 60 + opt) << 13);
+            cfg->dayNightSettings = (cfg->dayNightSettings & ~((u32)0xFFF << 13)) | ((u32)(hour * 60 + opt) << 13);
             return 1;
         } else {
             CHECK_PARSE_OPTION(-1);
@@ -788,17 +788,17 @@ static size_t saveLumaIniConfigToStr(char *out)
         bottomScreenFilterContrastStrs[0], bottomScreenFilterContrastStrs[1], bottomScreenFilterContrastStrs[2],
         (int)cfg->topScreenFilter.invert, (int)cfg->bottomScreenFilter.invert,
 
-        (int)(cfg->DayNightSettings & 1u),
-        (int)((cfg->DayMode >> 8) & 0xFFu),
-        (int)((cfg->DayMode >> 16) & 0xFFu),
-        (int)(((cfg->DayMode >> 24) & 0xFFu) * 100),
-        (int)(((cfg->DayNightSettings >> 1) & 0xFFFu) / 60),
-        (int)(((cfg->DayNightSettings >> 1) & 0xFFFu) % 60),
-        (int)((cfg->NightMode >> 8) & 0xFFu),
-        (int)((cfg->NightMode >> 16) & 0xFFu),
-        (int)(((cfg->NightMode >> 24) & 0xFFu) * 100),
-        (int)(((cfg->DayNightSettings >> 13) & 0xFFFu) / 60),
-        (int)(((cfg->DayNightSettings >> 13) & 0xFFFu) % 60),
+        (int)(cfg->dayNightSettings & 1u),
+        (int)((cfg->dayMode >> 8) & 0xFFu),
+        (int)((cfg->dayMode >> 16) & 0xFFu),
+        (int)(((cfg->dayMode >> 24) & 0xFFu) * 100),
+        (int)(((cfg->dayNightSettings >> 1) & 0xFFFu) / 60),
+        (int)(((cfg->dayNightSettings >> 1) & 0xFFFu) % 60),
+        (int)((cfg->nightMode >> 8) & 0xFFu),
+        (int)((cfg->nightMode >> 16) & 0xFFu),
+        (int)(((cfg->nightMode >> 24) & 0xFFu) * 100),
+        (int)(((cfg->dayNightSettings >> 13) & 0xFFFu) / 60),
+        (int)(((cfg->dayNightSettings >> 13) & 0xFFFu) % 60),
 
         cfg->autobootTwlTitleId, (int)cfg->autobootCtrAppmemtype, (int)cfg->autobootCtrUseNs,
         (unsigned int) cfg->screenshotFolder,
@@ -962,9 +962,9 @@ bool readConfig(void)
             configData.topScreenFilter.contrastEnc[ch] = 1 * FLOAT_CONV_MULT; // 1.0f
         }
         configData.bottomScreenFilter = configData.topScreenFilter;
-        configData.DayNightSettings = 0u | ((8u * 60u + 30u) << 1) | ((20u * 60u) << 13); // disabled, 8:30 day, 20:30 night
-        configData.DayMode = 1u | (4u << 8) | (100u << 16) | (65u << 24); // brightness: 4, LED: 100%, temp: 65k
-        configData.NightMode = 1u | (1u << 8) | (10u << 16) | (42u << 24); // brightness: 1, LED: 20%, temp: 42k
+        configData.dayNightSettings = 0u | ((8u * 60u + 30u) << 1) | ((20u * 60u) << 13); // disabled, 8:30 day, 20:30 night
+        configData.dayMode = 1u | (4u << 8) | (100u << 16) | (65u << 24); // brightness: 4, LED: 100%, temp: 65k
+        configData.nightMode = 1u | (1u << 8) | (10u << 16) | (42u << 24); // brightness: 1, LED: 20%, temp: 42k
         configData.autobootTwlTitleId = AUTOBOOT_DEFAULT_TWL_TID;
 
         configData.screenshotFolder = 0; // default luma/screenshots

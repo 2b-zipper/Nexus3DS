@@ -350,9 +350,9 @@ Result LumaConfig_SaveSettings(void)
     configData.ntpTzOffetMinutes = (s16)lastNtpTzOffset;
     configData.topScreenFilter = topScreenFilter;
     configData.bottomScreenFilter = bottomScreenFilter;
-    configData.dayNightSettings = DayNightSettings;
-    configData.dayMode = DayMode;
-    configData.nightMode = NightMode;
+    configData.dayNightSettings = dayNightSettings;
+    configData.dayMode = dayMode;
+    configData.nightMode = nightMode;
     configData.autobootTwlTitleId = autobootTwlTitleId;
     configData.autobootCtrAppmemtype = autobootCtrAppmemtype;
     configData.autobootCtrUseNs = autobootCtrUseNs;

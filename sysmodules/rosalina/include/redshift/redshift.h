@@ -49,15 +49,17 @@ typedef struct {
    u8 screen_temperature; // divided by 100 to save space
 } daynight_mode;
 
-extern daynight_settings DayNightSettings;
-extern daynight_mode DayMode;
-extern daynight_mode NightMode;
+extern daynight_settings dayNightSettings;
+extern daynight_mode dayMode;
+extern daynight_mode nightMode;
 
 bool Redshift_IsDisabled();
 bool Redshift_ReadNightLightSettings();
 void Redshift_ApplyNightLightSettings();
+u16 Redshift_GetActiveScreenTemperature(void);
+
 void ApplyLightMode();
-void ApplyNightMode();
+void ApplynightMode();
 void Redshift_UpdateNightLightStatuses();
 void Redshift_ConfigureNightLightSettings();
 

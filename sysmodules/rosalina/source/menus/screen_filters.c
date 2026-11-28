@@ -480,22 +480,27 @@ static void ScreenFiltersMenu_ApplyColorSettings(const ScreenFilter *filter, boo
     #undef BLUE
 }
 
+static void ScreenFiltersMenu_ApplyCurrentSettings(void)
+{
+    ScreenFilter topFilter = topScreenFilter;
+    ScreenFilter bottomFilter = bottomScreenFilter;
+    u16 cct = Redshift_GetActiveScreenTemperature();
+
+    if (cct != 0)
+    {
+        topFilter.cct = cct;
+        bottomFilter.cct = cct;
+    }
+
+    ScreenFiltersMenu_ApplyColorSettings(&topFilter, true);
+    ScreenFiltersMenu_ApplyColorSettings(&bottomFilter, false);
+}
+
 static void ScreenFiltersMenu_SetCct(u16 cct)
 {
     topScreenFilter.cct = cct;
     bottomScreenFilter.cct = cct;
-    ScreenFiltersMenu_ApplyColorSettings(&topScreenFilter, true);
-    ScreenFiltersMenu_ApplyColorSettings(&bottomScreenFilter, false);
-}
-
-void ScreenFiltersMenu_ApplyTemperature(u16 cct)
-{
-    ScreenFilter topFilter = topScreenFilter;
-    ScreenFilter bottomFilter = bottomScreenFilter;
-    topFilter.cct = cct;
-    bottomFilter.cct = cct;
-    ScreenFiltersMenu_ApplyColorSettings(&topFilter, true);
-    ScreenFiltersMenu_ApplyColorSettings(&bottomFilter, false);
+    ScreenFiltersMenu_ApplyCurrentSettings();
 }
 
 static void ScreenFiltersMenu_UpdateEntries(void)
@@ -531,7 +536,7 @@ static void ScreenFiltersMenu_SetColorCurveCorrection(bool top, u8 colorCurveCor
     else
         bottomScreenFilter.colorCurveCorrection = colorCurveCorrection;
 
-    ScreenFiltersMenu_ApplyColorSettings(top ? &topScreenFilter : &bottomScreenFilter, top);
+    ScreenFiltersMenu_ApplyCurrentSettings();
     ScreenFiltersMenu_UpdateEntries();
 
     // Stored in MCU, saved immediately
@@ -576,7 +581,7 @@ void ScreenFiltersMenu_RestoreSettings(void)
     // Precondition: menu has not been entered
 
     // Not initialized/default: return
-    if (ScreenFiltersMenu_IsDefaultSettings())
+    if (ScreenFiltersMenu_IsDefaultSettings() && Redshift_GetActiveScreenTemperature() == 0)
         return;
 
     // Wait for GSP to restore the CCT table
@@ -588,8 +593,7 @@ void ScreenFiltersMenu_RestoreSettings(void)
     svcKernelSetState(0x10000, 2);
     svcSleepThread(5 * 1000 * 100LL);
 
-    ScreenFiltersMenu_ApplyColorSettings(&topScreenFilter, true);
-    ScreenFiltersMenu_ApplyColorSettings(&bottomScreenFilter, false);
+    ScreenFiltersMenu_ApplyCurrentSettings();
 
     // Unpause GSP
     svcKernelSetState(0x10000, 2);
@@ -737,8 +741,7 @@ static void ScreenFiltersMenu_AdvancedConfigurationChangeValue(int pos, int mult
     }
 
     // Update the LUT
-    ScreenFiltersMenu_ApplyColorSettings(&topScreenFilter, true);
-    ScreenFiltersMenu_ApplyColorSettings(&bottomScreenFilter, false);
+    ScreenFiltersMenu_ApplyCurrentSettings();
 }
 
 static u32 ScreenFiltersMenu_AdvancedConfigurationDrawChannels(u32 posY, const char *label, const float *vals, bool selected, bool split, u32 channel)
@@ -836,8 +839,7 @@ void ScreenFiltersMenu_AdvancedConfiguration(void)
             {
                 ScreenFiltersMenu_Unify(&topScreenFilter);
                 ScreenFiltersMenu_Unify(&bottomScreenFilter);
-                ScreenFiltersMenu_ApplyColorSettings(&topScreenFilter, true);
-                ScreenFiltersMenu_ApplyColorSettings(&bottomScreenFilter, false);
+                ScreenFiltersMenu_ApplyCurrentSettings();
             }
         }
         if ((input & KEY_X) && split)
