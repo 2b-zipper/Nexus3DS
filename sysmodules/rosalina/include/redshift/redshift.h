@@ -53,11 +53,11 @@ extern daynight_mode nightMode;
 
 bool Redshift_IsDisabled();
 void Redshift_ReadNightLightSettings();
-void Redshift_ApplyNightLightSettings();
-u16 Redshift_GetActiveScreenTemperature(void);
+void Redshift_ApplyNightLightSettings(bool menuOpened);
+u16 Redshift_GetActiveScreenTemperature();
 
-void ApplyLightMode();
-void ApplynightMode();
+void ApplyLightMode(bool menuOpened);
+void ApplynightMode(bool menuOpened);
 void Redshift_UpdateNightLightStatuses();
 void Redshift_ConfigureNightLightSettings();
 

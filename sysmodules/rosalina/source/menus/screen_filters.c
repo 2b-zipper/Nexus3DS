@@ -480,22 +480,6 @@ static void ScreenFiltersMenu_ApplyColorSettings(const ScreenFilter *filter, boo
     #undef BLUE
 }
 
-static void ScreenFiltersMenu_ApplyCurrentSettings(void)
-{
-    ScreenFilter topFilter = topScreenFilter;
-    ScreenFilter bottomFilter = bottomScreenFilter;
-    u16 cct = Redshift_GetActiveScreenTemperature();
-
-    if (cct != 0)
-    {
-        topFilter.cct = cct;
-        bottomFilter.cct = cct;
-    }
-
-    ScreenFiltersMenu_ApplyColorSettings(&topFilter, true);
-    ScreenFiltersMenu_ApplyColorSettings(&bottomFilter, false);
-}
-
 static void ScreenFiltersMenu_SetCct(u16 cct)
 {
     topScreenFilter.cct = cct;
@@ -574,6 +558,22 @@ void ScreenFiltersMenu_Set##name(void)\
 void ScreenFiltersMenu_##name(void)\
 {\
     ScreenFiltersMenu_SetColorCurveCorrection(top, profile);\
+}
+
+void ScreenFiltersMenu_ApplyCurrentSettings(void)
+{
+    ScreenFilter topFilter = topScreenFilter;
+    ScreenFilter bottomFilter = bottomScreenFilter;
+    u16 cct = Redshift_GetActiveScreenTemperature();
+
+    if (cct != 0)
+    {
+        topFilter.cct = cct;
+        bottomFilter.cct = cct;
+    }
+
+    ScreenFiltersMenu_ApplyColorSettings(&topFilter, true);
+    ScreenFiltersMenu_ApplyColorSettings(&bottomFilter, false);
 }
 
 void ScreenFiltersMenu_RestoreSettings(void)

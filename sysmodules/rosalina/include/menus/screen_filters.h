@@ -44,6 +44,7 @@ typedef struct ScreenFilter {
 extern ScreenFilter topScreenFilter;
 extern ScreenFilter bottomScreenFilter;
 
+void ScreenFiltersMenu_ApplyCurrentSettings(void);
 void ScreenFiltersMenu_RestoreSettings(void);
 void ScreenFiltersMenu_LoadConfig(void);
 

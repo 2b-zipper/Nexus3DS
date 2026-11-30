@@ -95,7 +95,7 @@ u16 Redshift_GetActiveScreenTemperature(void)
     return 0;
 }
 
-void Redshift_ApplyNightLightSettings(void)
+void Redshift_ApplyNightLightSettings(bool menuOpened)
 {
     if (!dayNightSettings.enabled)
     {
@@ -111,22 +111,22 @@ void Redshift_ApplyNightLightSettings(void)
 
         if (minuteOfDay >= dayNightSettings.night_startmin || minuteOfDay < dayNightSettings.light_startmin)
         {
-            ApplynightMode();
+            ApplynightMode(menuOpened);
         }
         else
         {
-            ApplyLightMode();
+            ApplyLightMode(menuOpened);
         }
     }
     else
     {
         if (lightModeActive)
         {
-            ApplyLightMode();
+            ApplyLightMode(menuOpened);
         }
         else if(nightModeActive)
         {
-            ApplynightMode();
+            ApplynightMode(menuOpened);
         }
     }
 }
@@ -184,7 +184,7 @@ void Redshift_ReadNightLightSettings(void)
     return;
 }
 
-static void ApplyMode(const daynight_mode *mode, bool isLightMode)
+static void ApplyMode(const daynight_mode *mode, bool isLightMode, bool menuOpened)
 {
     lightModeActive = isLightMode;
     nightModeActive = !isLightMode;
@@ -193,7 +193,11 @@ static void ApplyMode(const daynight_mode *mode, bool isLightMode)
     u8 ledOverride = PctOverride_SetPercentage(PctOverride_SetEnabled(PCT_OVERRIDE_UNSET, true), mode->led_brightness);
     SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(ledOverride);
 
-    ScreenFiltersMenu_RestoreSettings();
+    if(menuOpened){
+        ScreenFiltersMenu_ApplyCurrentSettings();
+    } else {
+        ScreenFiltersMenu_RestoreSettings();
+    }
 
     if (mode->brightness_level >= 1 && mode->brightness_level <= 5)
     {
@@ -214,14 +218,14 @@ static void ApplyMode(const daynight_mode *mode, bool isLightMode)
 
 }
 
-void ApplyLightMode(void)
+void ApplyLightMode(bool menuOpened)
 {
-    ApplyMode(&dayMode, true);
+    ApplyMode(&dayMode, true, menuOpened);
 }
 
-void ApplynightMode(void)
+void ApplynightMode(bool menuOpened)
 {
-    ApplyMode(&nightMode, false);
+    ApplyMode(&nightMode, false, menuOpened);
 }
 
 void Redshift_UpdateNightLightStatuses(void)
@@ -317,6 +321,10 @@ void Redshift_ConfigureNightLightSettings(void)
 
     do
     {
+        // The menu takes a while to display because it's waiting for input before displaying.
+        // What's odd is that fixing it by handling the input after drawing makes the console take a while to shut down??
+        // Can someone hire a wizard to explain this?
+
         u32 pressed = waitInputWithTimeout(1000);
 
         if (pressed & DIRECTIONAL_KEYS)
@@ -457,6 +465,5 @@ void Redshift_ConfigureNightLightSettings(void)
     }
     while (!menuShouldExit);
 
-    // leaving a note here: can't apply changes in the rosalina menu or you can get funny gpu glitches
-    // [TODO] find a way to do it
+    Redshift_ApplyNightLightSettings(true);
 }

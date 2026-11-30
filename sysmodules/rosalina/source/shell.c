@@ -44,7 +44,7 @@ void handleShellOpened(void)
         if(!nightLightEnabled) {
             ScreenFiltersMenu_RestoreSettings();
         } else if(nightLightEnabled) {
-            Redshift_ApplyNightLightSettings();
+            Redshift_ApplyNightLightSettings(false);
         }
     }
 
