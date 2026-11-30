@@ -43,7 +43,7 @@ void handleShellOpened(void)
     if (isServiceUsable("gsp::Gpu")) {
         if(!nightLightEnabled) {
             ScreenFiltersMenu_RestoreSettings();
-        } else if(nightLightSettingsRead && nightLightEnabled) {
+        } else if(nightLightEnabled) {
             Redshift_ApplyNightLightSettings();
         }
     }

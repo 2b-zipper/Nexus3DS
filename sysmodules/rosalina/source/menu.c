@@ -415,7 +415,7 @@ void menuThreadMain(void)
             PluginLoaderOptions__UpdateMenu();
             PluginWatcher__UpdateMenu();
             PluginConverter__UpdateMenu();
-            nightLightSettingsRead = Redshift_ReadNightLightSettings();
+            Redshift_ReadNightLightSettings();
             Redshift_UpdateNightLightStatuses();
             menuShow(&rosalinaMenu);
             menuLeave();

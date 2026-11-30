@@ -717,7 +717,7 @@ void SysConfigMenu_RestoreSettings(void)
     }
 
     // Entering sleep mode resets the LED master brightness
-    if (PctOverride_IsActive(lumaMcuConfig.ledMasterBrightnessOverride) && isServiceUsable("mcu::HWC"))
+    if (PctOverride_IsActive(lumaMcuConfig.ledMasterBrightnessOverride) && !nightLightEnabled && isServiceUsable("mcu::HWC"))
         SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(lumaMcuConfig.ledMasterBrightnessOverride);
 }
 

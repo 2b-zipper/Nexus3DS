@@ -365,14 +365,13 @@ int main(void)
     Sleep__Init();
     PluginLoader__Init();
 
-    nightLightSettingsRead = Redshift_ReadNightLightSettings();
-
     if(R_FAILED(svcCreateEvent(&preTerminationEvent, RESET_STICKY)))
         svcBreak(USERBREAK_ASSERT);
 
     Draw_Init();
     Cheat_SeedRng(svcGetSystemTick());
     LumaConfig_LoadMcuConfig();
+    Redshift_ReadNightLightSettings();
     ScreenFiltersMenu_LoadConfig();
     NexusConfigMenu_UpdateTemperatureUnitEntry();
     NexusConfigMenu_UpdateClockFormatEntry();

@@ -27,9 +27,7 @@
 /* The color temperature when no adjustment is applied. */
 #define NEUTRAL_TEMP  6500
 
-extern bool nightLightSettingsRead;
 extern bool nightLightEnabled;
-extern bool nightLightOverride;
 
 typedef struct {
    u8 abl_enabled;
@@ -54,7 +52,7 @@ extern daynight_mode dayMode;
 extern daynight_mode nightMode;
 
 bool Redshift_IsDisabled();
-bool Redshift_ReadNightLightSettings();
+void Redshift_ReadNightLightSettings();
 void Redshift_ApplyNightLightSettings();
 u16 Redshift_GetActiveScreenTemperature(void);
 

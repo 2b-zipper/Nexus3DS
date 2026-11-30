@@ -575,7 +575,7 @@ static int configIniHandler(void* user, const char* section, const char* name, c
             cfg->dayNightSettings = enabled ? (cfg->dayNightSettings | 1u) : (cfg->dayNightSettings & ~1u);
             return 1;
         } else if (strcmp(name, "daynight_light_brightness_level") == 0) {
-            CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1, 5));
+            CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 5));
             cfg->dayMode = (cfg->dayMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
             cfg->dayMode |= 1u;
             return 1;
@@ -962,9 +962,9 @@ bool readConfig(void)
             configData.topScreenFilter.contrastEnc[ch] = 1 * FLOAT_CONV_MULT; // 1.0f
         }
         configData.bottomScreenFilter = configData.topScreenFilter;
-        configData.dayNightSettings = 0u | ((8u * 60u + 30u) << 1) | ((20u * 60u) << 13); // disabled, 8:30 day, 20:30 night
+        configData.dayNightSettings = 0u | ((8u * 60u + 30u) << 1) | ((20u * 60u) << 13); // disabled, 8:30 day, 20:00 night
         configData.dayMode = 1u | (4u << 8) | (100u << 16) | (65u << 24); // brightness: 4, LED: 100%, temp: 65k
-        configData.nightMode = 1u | (1u << 8) | (10u << 16) | (42u << 24); // brightness: 1, LED: 20%, temp: 42k
+        configData.nightMode = 1u | (1u << 8) | (10u << 16) | (42u << 24); // brightness: 1, LED: 10%, temp: 42k
         configData.autobootTwlTitleId = AUTOBOOT_DEFAULT_TWL_TID;
 
         configData.screenshotFolder = 0; // default luma/screenshots

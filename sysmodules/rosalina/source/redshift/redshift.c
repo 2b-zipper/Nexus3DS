@@ -131,22 +131,22 @@ void Redshift_ApplyNightLightSettings(void)
     }
 }
 
-bool Redshift_ReadNightLightSettings(void)
+void Redshift_ReadNightLightSettings(void)
 {
     if (nightLightSettingsRead)
-        return true;
+        return;
 
     s64 out;
     u32 regDayNightSettings, regLightMode, regnightMode;
 
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x170)))
-        return false;
+        return;
     regDayNightSettings = (u32)out;
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x171)))
-        return false;
+        return;
     regLightMode = (u32)out;
     if (R_FAILED(svcGetSystemInfo(&out, 0x10000, 0x172)))
-        return false;
+        return;
     regnightMode = (u32)out;
 
     dayNightSettings.enabled = regDayNightSettings & 1u;
@@ -174,22 +174,25 @@ bool Redshift_ReadNightLightSettings(void)
         dayMode.led_brightness = 100;
     if (nightMode.led_brightness > 100)
         nightMode.led_brightness = 100;
-    if (dayMode.brightness_level < 1 || dayMode.brightness_level > 5)
+    if (dayMode.brightness_level > 5)
         dayMode.brightness_level = 3;
-    if (nightMode.brightness_level < 1 || nightMode.brightness_level > 5)
+    if (nightMode.brightness_level > 5)
         nightMode.brightness_level = 1;
 
     nightLightEnabled = dayNightSettings.enabled;
-    return true;
+    nightLightSettingsRead = true;
+    return;
 }
 
 static void ApplyMode(const daynight_mode *mode, bool isLightMode)
 {
+    lightModeActive = isLightMode;
+    nightModeActive = !isLightMode;
+
+    // [TODO] this but better
     u8 ledOverride = PctOverride_SetPercentage(PctOverride_SetEnabled(PCT_OVERRIDE_UNSET, true), mode->led_brightness);
     SysConfigMenu_ApplyLedMasterBrightnessOverrideValue(ledOverride);
 
-    lightModeActive = isLightMode;
-    nightModeActive = !isLightMode;
     ScreenFiltersMenu_RestoreSettings();
 
     if (mode->brightness_level >= 1 && mode->brightness_level <= 5)
@@ -225,11 +228,11 @@ void Redshift_UpdateNightLightStatuses(void)
 {
     char statusBuf[64];
     sprintf(statusBuf, ": %s%s", 
-    lightModeActive ? "[Light" : "[Night", 
+    lightModeActive ? "[Day" : "[Night", 
     nightLightOverride ? " Single Mode]" : " Switch Mode]");
 
     sprintf(nightLightMainMenuBuf, "Screen filters%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : "...");
-    sprintf(nightLightSubMenuBuf, "Night/Light Config%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : ": [Disabled]");
+    sprintf(nightLightSubMenuBuf, "Day/Night Config%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : ": [Disabled]");
 
     rosalinaMenu.items[1].title = nightLightMainMenuBuf;
     screenFiltersMenu.items[13].title = nightLightSubMenuBuf;
@@ -252,7 +255,7 @@ static void Redshift_AdjustSetting(int sel, int direction)
         case 5:
             mode = &nightMode;
 adjust_brightness:
-            mode->brightness_level = 1 + (mode->brightness_level - 1 + 5 + direction) % 5;
+            mode->brightness_level = (mode->brightness_level + 6 + direction) % 6;
             break;
         case 2:
             mode = &dayMode;
@@ -377,38 +380,46 @@ void Redshift_ConfigureNightLightSettings(void)
         }
 
         Draw_Lock();
-        Draw_DrawMenuFrame("Night/Light mode configuration");
+        Draw_DrawMenuFrame("Day/Night mode configuration");
         u32 posY = 40;
 
         sprintf(fmtbuf, "%c Enable day/night mode: %s", (sel == 0 ? '>' : ' '), dayNightSettings.enabled ? "[ENaboled]" : "[Disabled]");
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y * 2;
+
+        posY = Draw_DrawString(10, posY, COLOR_TITLE, "Day mode:") + SPACING_Y;
+
+        if(dayMode.brightness_level > 0) {
+            sprintf(fmtbuf, "%c Day Mode brightness: %i       ", (sel == 1 ? '>' : ' '), dayMode.brightness_level);
+        } else {
+            sprintf(fmtbuf, "%c Day Mode brightness: [System]", (sel == 1 ? '>' : ' '));
+        }
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        posY = Draw_DrawString(10, posY, COLOR_TITLE, "Light mode:") + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Light Mode brightness: %i             ", (sel == 1 ? '>' : ' '), dayMode.brightness_level);
+        sprintf(fmtbuf, "%c Day Mode LED brightness: %u%%  ", (sel == 2 ? '>' : ' '), dayMode.led_brightness);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode LED brightness: %u%%  ", (sel == 2 ? '>' : ' '), dayMode.led_brightness);
+        sprintf(fmtbuf, "%c Day Mode temperature: %uK ", (sel == 3 ? '>' : ' '), dayMode.screen_temperature * 100);
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Light Mode temperature: %uK ", (sel == 3 ? '>' : ' '), dayMode.screen_temperature * 100);
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
-
-        sprintf(fmtbuf, "%c Light Mode start time: ", (sel == 4 ? '>' : ' '));
+        sprintf(fmtbuf, "%c Day Mode start time: ", (sel == 4 ? '>' : ' '));
         Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf);
         // I aien't making it do math for the X coordinates, do it yourself
-        Draw_DrawFormattedString(160, posY,
+        Draw_DrawFormattedString(148, posY,
             timeEdit && sel == 4 && !minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
             "%02u", (unsigned)(dayNightSettings.light_startmin / 60));
-        Draw_DrawString(172, posY, COLOR_WHITE, ":");
-        Draw_DrawFormattedString(178, posY,
+        Draw_DrawString(160, posY, COLOR_WHITE, ":");
+        Draw_DrawFormattedString(166, posY,
             timeEdit && sel == 4 && minuteSelected ? COLOR_ORANGE : COLOR_WHITE,
             "%02u", (unsigned)(dayNightSettings.light_startmin % 60));
         posY += SPACING_Y;
 
         posY = Draw_DrawString(10, posY, COLOR_TITLE, "Night mode:") + SPACING_Y;
 
-        sprintf(fmtbuf, "%c Night Mode brightness: %i             ", (sel == 5 ? '>' : ' '), nightMode.brightness_level);
+        if(nightMode.brightness_level > 0) {
+            sprintf(fmtbuf, "%c Night Mode brightness: %i       ", (sel == 5 ? '>' : ' '), nightMode.brightness_level);
+        } else {
+            sprintf(fmtbuf, "%c Night Mode brightness: [System]", (sel == 5 ? '>' : ' '));
+        }
         posY = Draw_DrawString(10, posY, COLOR_WHITE, fmtbuf) + SPACING_Y;
 
         sprintf(fmtbuf, "%c Night Mode LED brightness: %u%%  ", (sel == 6 ? '>' : ' '), nightMode.led_brightness);
@@ -446,5 +457,6 @@ void Redshift_ConfigureNightLightSettings(void)
     }
     while (!menuShouldExit);
 
-    //leaving a note here: can't apply changes in the rosalina menu or you can get funny gpu glitches
+    // leaving a note here: can't apply changes in the rosalina menu or you can get funny gpu glitches
+    // [TODO] find a way to do it
 }

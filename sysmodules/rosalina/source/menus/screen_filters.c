@@ -723,8 +723,10 @@ static void ScreenFiltersMenu_AdvancedConfigurationChangeValue(int pos, int mult
     switch (pos % SCREEN_FILTER_NUM_FIELDS_PER_SCREEN)
     {
         case SCREEN_FILTER_FIELD_TEMPERATURE:
-            filter->cct = CLAMP(filter->cct + 100 * mult, 1000, 25100);
-            otherFilter->cct = CLAMP(otherFilter->cct + 100 * otherMult, 1000, 25100);
+            if(!nightLightEnabled) {
+                filter->cct = CLAMP(filter->cct + 100 * mult, 1000, 25100);
+                otherFilter->cct = CLAMP(otherFilter->cct + 100 * otherMult, 1000, 25100);
+            }
             break;
         case SCREEN_FILTER_FIELD_GAMMA:
             ScreenFiltersMenu_StepChannel(filter->gamma, mult, SCREEN_FILTER_MAX_GAMMA, split, channel);
@@ -778,7 +780,11 @@ static u32 ScreenFiltersMenu_AdvancedConfigurationDrawChannels(u32 posY, const c
 static u32 ScreenFiltersMenu_AdvancedConfigurationHelper(const ScreenFilter *filter, int offset, int pos, u32 posY, bool split, u32 channel)
 {
     Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_TEMPERATURE ? '>' : ' ');
-    posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: %12dK    \n", filter->cct);
+    if(!nightLightEnabled) {
+        posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: %12dK    \n", filter->cct);
+    } else {
+        posY = Draw_DrawString(30, posY, COLOR_GRAY, "Temperature: [Controlled by Day/Night mode]\n");
+    }
 
     Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_GAMMA ? '>' : ' ');
     posY = ScreenFiltersMenu_AdvancedConfigurationDrawChannels(posY, "Gamma:", filter->gamma, pos == offset + SCREEN_FILTER_FIELD_GAMMA, split, channel);
