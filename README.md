@@ -56,23 +56,23 @@ The reason why is because there is an anti-cheat which prevent the use of Luma3D
 * Re-added splash duration setting option in configuration menu (custom values also supported)
 * Cut 3DS Wifi in sleep mode - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/174ed486ab59bd249488c9035682fa7d058d1e80)*
 * Customizable LCD backlight toggle shortcut (Does not work on old 2DS)
-* Automatically suppress LEDs - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/174ed486ab59bd249488c9035682fa7d058d1e80)* (now implemented to luma)
 * Cut power to TWL Flashcards (in rosalina menu, system config, cut power to card slot) - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/174ed486ab59bd249488c9035682fa7d058d1e80)*
 * **HOME button simulation options** in Rosalina menu:
   * Toggle visibility of "Return to HOME Menu" option (useful if your HOME button is broken)
   * Enable/disable HOME button combo simulation
   * Configure key combo to simulate HOME button press  
   > **Note:** HOME button key combo only works inside applications, not on HOME Menu
-* Day/Night mode allowing to change the brightness, toggle LEDs, etc. At a desired time - *Original by [cooolgamer](https://github.com/cooolgamorg/Starlight3DS/commit/d0eb60bc21f464e7269dc7b93416e89423232de9) based on [DullPointer](https://github.com/DullPointer/Luma3DS_archive/commit/54cdedce2a55b8deae730d0af077ee2907f0444b)*
+* Day/Night mode allowing to change screens brightness, LEDs brightness and apply a screen filter at a desired time - *Original by [cooolgamer](https://github.com/cooolgamorg/Starlight3DS/commit/d0eb60bc21f464e7269dc7b93416e89423232de9) based on [DullPointer](https://github.com/DullPointer/Luma3DS_archive/commit/54cdedce2a55b8deae730d0af077ee2907f0444b)*
 
 **Rosalina menu:**
 
 * Modified Rosalina menu layout and appearance
 * Time display in Rosalina menu (with 12/24 hours format) - *Original by [suprdratts/hide0123](https://github.com/suprdratts/Luma3DS/commit/766173d65eeb52baac90e9e68b456ad93ebaab7b)*
-* Detailed screen brightness adjustment - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/83e8d471a377bc6960fae00d6694f5fe86dcca42)*
 * Volume display in Rosalina menu - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS_archive/commit/dc636d82492d1e87eb51785fa7f2a98617e7ece9)*
 * N3DS clock + L2 status display in Rosalina menu - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/2dbfa8b5c9b719b7f3056691f54332f42da6de8d)*
 * Toggle wifi shortcut using the start button
+* Detailed screen brightness adjustment - *Original by [DullPointer](https://github.com/DullPointer/Luma3DS/commit/83e8d471a377bc6960fae00d6694f5fe86dcca42)*
+* Screen filters menu revamp: move presets to "advanced" menu which is now the main menu.
 * Title ID display in System info
 
 **3NX Sysplugin loading** *by [@Blurro](https://github.com/Blurro)*
@@ -157,9 +157,12 @@ To build from source, see [Building from source](#building-from-source) below.
 **Luma3DS (inherited issues):**
 * **Cheat engine crashes with some games** (especially Pokémon): Due to a race condition in Nintendo's Kernel11. Use dedicated game plugins as alternative.
 * **Games may react to Rosalina button combo**: Change the combo in "Miscellaneous options" → "Save settings" to work around this.
+* **Console may stay stuck in sleep mode**.
+* **Some games freezes after using the rosalina menu**.
 
 **Nexus3DS specific:**
-* No known major issues at this time. Please report any bugs on the [Issues page](https://github.com/2b-zipper/Nexus3DS/issues).
+* **Volume indicator doesn't show the volume override**: Long story short there was a git conflict causing this again and I didn't bother fixing it - cooolgamer
+* **[Dev branch] Day/Night mode LEDs brightness overide doesn't apply properly**: It's caused by a conflict with the Luma one. This bug also causes the LEDs to turn back on if they're set to 0% and the console is entering sleep mode. This will get fixed soon:tm:.
 
 ## Building from source
 
