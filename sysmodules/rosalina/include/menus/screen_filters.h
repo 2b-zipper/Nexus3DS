@@ -48,21 +48,9 @@ void ScreenFiltersMenu_ApplyCurrentSettings(void);
 void ScreenFiltersMenu_RestoreSettings(void);
 void ScreenFiltersMenu_LoadConfig(void);
 
-void ScreenFiltersMenu_SetDefault(void);            // 6500K (default)
-
-void ScreenFiltersMenu_SetAquarium(void);           // 10000K
-void ScreenFiltersMenu_SetOvercastSky(void);        // 7500K
-void ScreenFiltersMenu_SetDaylight(void);           // 5500K
-void ScreenFiltersMenu_SetFluorescent(void);        // 4200K
-void ScreenFiltersMenu_SetHalogen(void);            // 3400K
-void ScreenFiltersMenu_SetIncandescent(void);       // 2700K
-void ScreenFiltersMenu_SetWarmIncandescent(void);   // 2300K
-void ScreenFiltersMenu_SetCandle(void);             // 1900K
-void ScreenFiltersMenu_SetEmber(void);              // 1200K
-
 void ScreenFiltersMenu_SetTopScreenSrgbColorCurve(void);
 void ScreenFiltersMenu_RestoreTopScreenColorCurve(void);
 void ScreenFiltersMenu_SetBottomScreenSrgbColorCurve(void);
 void ScreenFiltersMenu_RestoreBottomScreenColorCurve(void);
 
-void ScreenFiltersMenu_AdvancedConfiguration(void);
+void ScreenFiltersMenu_Configuration(void);

@@ -51,12 +51,11 @@
 
 bool nightLightSettingsRead = false;
 bool nightLightEnabled = false;
-bool nightLightOverride = false;
 bool lightModeActive = false;
 bool nightModeActive = false;
 
-static char nightLightMainMenuBuf[128 + 1];
-static char nightLightSubMenuBuf[128 + 1];
+static char nightLightMainMenuBuf[64 + 1];
+static char nightLightSubMenuBuf[64 + 1];
 
 daynight_settings dayNightSettings = {
     .enabled = false,
@@ -103,31 +102,17 @@ void Redshift_ApplyNightLightSettings(bool menuOpened)
         return;
     }
 
-    if(!nightLightOverride)
-    {
-        u64 timeInSeconds = osGetTime() / 1000;
-        u64 dayTime = timeInSeconds % 86400;
-        u16 minuteOfDay = (dayTime / 60) % 1440;
+    u64 timeInSeconds = osGetTime() / 1000;
+    u64 dayTime = timeInSeconds % 86400;
+    u16 minuteOfDay = (dayTime / 60) % 1440;
 
-        if (minuteOfDay >= dayNightSettings.night_startmin || minuteOfDay < dayNightSettings.light_startmin)
-        {
-            ApplynightMode(menuOpened);
-        }
-        else
-        {
-            ApplyLightMode(menuOpened);
-        }
+    if (minuteOfDay >= dayNightSettings.night_startmin || minuteOfDay < dayNightSettings.light_startmin)
+    {
+        ApplynightMode(menuOpened);
     }
     else
     {
-        if (lightModeActive)
-        {
-            ApplyLightMode(menuOpened);
-        }
-        else if(nightModeActive)
-        {
-            ApplynightMode(menuOpened);
-        }
+        ApplyLightMode(menuOpened);
     }
 }
 
@@ -230,16 +215,13 @@ void ApplynightMode(bool menuOpened)
 
 void Redshift_UpdateNightLightStatuses(void)
 {
-    char statusBuf[64];
-    sprintf(statusBuf, ": %s%s", 
-    lightModeActive ? "[Day" : "[Night", 
-    nightLightOverride ? " Single Mode]" : " Switch Mode]");
-
+    char statusBuf[32];
+    sprintf(statusBuf, ": [%s Mode]", lightModeActive ? "Day" : "Night");
     sprintf(nightLightMainMenuBuf, "Screen filters%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : "...");
-    sprintf(nightLightSubMenuBuf, "Day/Night Config%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : ": [Disabled]");
+    sprintf(nightLightSubMenuBuf, "Day/Night mode config%s", (nightLightSettingsRead && nightLightEnabled) ? statusBuf : ": [Disabled]");
 
     rosalinaMenu.items[1].title = nightLightMainMenuBuf;
-    screenFiltersMenu.items[13].title = nightLightSubMenuBuf;
+    screenFiltersMenu.items[1].title = nightLightSubMenuBuf;
 }
 
 static void Redshift_AdjustSetting(int sel, int direction)
@@ -332,7 +314,11 @@ void Redshift_ConfigureNightLightSettings(void)
             if (timeEdit)
             {
                 if (pressed & KEY_LEFT)
-                    minuteSelected = false;
+                    if (minuteSelected) {
+                        minuteSelected = false;
+                    } else {
+                        timeEdit = false;
+                    }
                 else if (pressed & KEY_RIGHT)
                     minuteSelected = true;
                 else if (pressed & KEY_UP)
@@ -350,8 +336,11 @@ void Redshift_ConfigureNightLightSettings(void)
             }
             else if (pressed & KEY_RIGHT)
             {
-                if (sel != 4 && sel != 8)
+                if (sel != 4 && sel != 8) {
                     Redshift_AdjustSetting(sel, 1);
+                } else if (minuteSelected == false) {
+                    timeEdit = !timeEdit;
+                }
             }
             else if (pressed & KEY_LEFT)
             {
@@ -373,10 +362,6 @@ void Redshift_ConfigureNightLightSettings(void)
             Redshift_UpdateNightLightStatuses();
             LumaConfig_SaveSettings();
             break;
-        }
-        else if (pressed & KEY_X) {
-            nightLightOverride = !nightLightOverride;
-            Redshift_UpdateNightLightStatuses();
         }
         else if (pressed & KEY_B) {
             if(timeEdit) {
@@ -447,18 +432,12 @@ void Redshift_ConfigureNightLightSettings(void)
             "%02u", (unsigned)(dayNightSettings.night_startmin % 60));
         posY += SPACING_Y * 2;
 
+        posY = Draw_DrawString(10, posY, COLOR_GREEN, "Controls:") + SPACING_Y;
         if (timeEdit)
             posY = Draw_DrawString(10, posY, COLOR_GRAY, "Left/Right to select. Up/Down to change it.") + SPACING_Y;
         else
-            posY = Draw_DrawString(10, posY, COLOR_GRAY, "Up/Down to navigate. Left/Right to adjust") + SPACING_Y;
-        posY = Draw_DrawString(10, posY, COLOR_GRAY, "A to edit time. START to save. B to exit.") + SPACING_Y;
-        Draw_DrawString(10, posY, COLOR_WHITE, "X to freeze time check until reboot: ");
-        if (nightLightOverride) {
-            // again, do the math
-            posY = Draw_DrawString(232, posY, COLOR_GREEN, "ON ") + SPACING_Y;
-        } else {
-            posY = Draw_DrawString(232, posY, COLOR_RED, "OFF") + SPACING_Y;
-        }
+            posY = Draw_DrawString(10, posY, COLOR_GRAY, "Up/Down to navigate. Left/Right to adjust. ") + SPACING_Y;
+        Draw_DrawString(10, posY, COLOR_GRAY, "A to edit time. START to save. B to exit.");
 
         Draw_FlushFramebuffer();
         Draw_Unlock();

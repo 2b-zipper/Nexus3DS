@@ -480,35 +480,28 @@ static void ScreenFiltersMenu_ApplyColorSettings(const ScreenFilter *filter, boo
     #undef BLUE
 }
 
-static void ScreenFiltersMenu_SetCct(u16 cct)
-{
-    topScreenFilter.cct = cct;
-    bottomScreenFilter.cct = cct;
-    ScreenFiltersMenu_ApplyCurrentSettings();
-}
-
 static void ScreenFiltersMenu_UpdateEntries(void)
 {
     if (topScreenFilter.colorCurveCorrection == 0)
     {
-        screenFiltersMenu.items[10].title = "[IPS recommended] Enhance top screen colors";
-        screenFiltersMenu.items[10].method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve;
+        screenFiltersMenu.items[2].title = "[IPS recommended] Enhance top screen colors";
+        screenFiltersMenu.items[2].method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve;
     }
     else
     {
-        screenFiltersMenu.items[10].title = "Restore top screen color curve";
-        screenFiltersMenu.items[10].method = &ScreenFiltersMenu_RestoreTopScreenColorCurve;
+        screenFiltersMenu.items[2].title = "Restore top screen color curve";
+        screenFiltersMenu.items[2].method = &ScreenFiltersMenu_RestoreTopScreenColorCurve;
     }
 
     if (bottomScreenFilter.colorCurveCorrection == 0)
     {
-        screenFiltersMenu.items[11].title = "[IPS recommended] Enhance bottom screen colors";
-        screenFiltersMenu.items[11].method = &ScreenFiltersMenu_SetBottomScreenSrgbColorCurve;
+        screenFiltersMenu.items[3].title = "[IPS recommended] Enhance bottom screen colors";
+        screenFiltersMenu.items[3].method = &ScreenFiltersMenu_SetBottomScreenSrgbColorCurve;
     }
     else
     {
-        screenFiltersMenu.items[11].title = "Restore bottom screen color curve";
-        screenFiltersMenu.items[11].method = &ScreenFiltersMenu_RestoreBottomScreenColorCurve;
+        screenFiltersMenu.items[3].title = "Restore bottom screen color curve";
+        screenFiltersMenu.items[3].method = &ScreenFiltersMenu_RestoreBottomScreenColorCurve;
     }
 }
 static void ScreenFiltersMenu_SetColorCurveCorrection(bool top, u8 colorCurveCorrection)
@@ -528,31 +521,15 @@ static void ScreenFiltersMenu_SetColorCurveCorrection(bool top, u8 colorCurveCor
 }
 
 Menu screenFiltersMenu = {
-    "Screen filters menu",
+    "Screen filters",
     {
-        { "[6500K] Default temperature", METHOD, .method = &ScreenFiltersMenu_SetDefault },
-        { "[10000K] Aquarium", METHOD, .method = &ScreenFiltersMenu_SetAquarium },
-        { "[7500K] Overcast Sky", METHOD, .method = &ScreenFiltersMenu_SetOvercastSky },
-        { "[5500K] Daylight", METHOD, .method = &ScreenFiltersMenu_SetDaylight },
-        { "[4200K] Fluorescent", METHOD, .method = &ScreenFiltersMenu_SetFluorescent },
-        { "[3400K] Halogen", METHOD, .method = &ScreenFiltersMenu_SetHalogen },
-        { "[2700K] Incandescent", METHOD, .method = &ScreenFiltersMenu_SetIncandescent },
-        { "[2300K] Warm Incandescent", METHOD, .method = &ScreenFiltersMenu_SetWarmIncandescent },
-        { "[1900K] Candle", METHOD, .method = &ScreenFiltersMenu_SetCandle },
-        { "[1200K] Ember", METHOD, .method = &ScreenFiltersMenu_SetEmber },
+        { "Configure screen filters...", METHOD, .method = &ScreenFiltersMenu_Configuration },
+        { "Day/Night mode config...", METHOD, .method = &Redshift_ConfigureNightLightSettings},
         { "[IPS recommended] Enhance top screen colors", METHOD, .method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve },
-        { "[IPS recommended] Enhance bottom screen colors", METHOD, .method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve },
-        { "Advanced configuration...", METHOD, .method = &ScreenFiltersMenu_AdvancedConfiguration },
-        { "Night/Light Config", METHOD, .method = &Redshift_ConfigureNightLightSettings},
+        { "[IPS recommended] Enhance bottom screen colors", METHOD, .method = &ScreenFiltersMenu_SetBottomScreenSrgbColorCurve },
         {},
     }
 };
-
-#define DEF_CCT_SETTER(temp, name)\
-void ScreenFiltersMenu_Set##name(void)\
-{\
-    ScreenFiltersMenu_SetCct(temp);\
-}
 
 #define DEF_SRGB_SETTER(top, profile, name)\
 void ScreenFiltersMenu_##name(void)\
@@ -645,18 +622,6 @@ void ScreenFiltersMenu_LoadConfig(void)
     ScreenFiltersMenu_UpdateEntries();
 }
 
-DEF_CCT_SETTER(6500, Default)
-
-DEF_CCT_SETTER(10000, Aquarium)
-DEF_CCT_SETTER(7500, OvercastSky)
-DEF_CCT_SETTER(5500, Daylight)
-DEF_CCT_SETTER(4200, Fluorescent)
-DEF_CCT_SETTER(3400, Halogen)
-DEF_CCT_SETTER(2700, Incandescent)
-DEF_CCT_SETTER(2300, WarmIncandescent)
-DEF_CCT_SETTER(1900, Candle)
-DEF_CCT_SETTER(1200, Ember)
-
 void ScreenFiltersMenu_SetTopScreenSrgbColorCurve(void)
 {
     ScreenFiltersMenu_SetColorCurveCorrection(true, 1);
@@ -689,6 +654,24 @@ enum
     SCREEN_FILTER_NUM_FIELDS_PER_SCREEN,
 };
 
+typedef struct ScreenFilterTemperaturePreset {
+    u16 cct;
+    const char *name;
+} ScreenFilterTemperaturePreset;
+
+static const ScreenFilterTemperaturePreset screenFilterTemperaturePresets[] = {
+    { 1200, "Ember" },
+    { 1900, "Candle" },
+    { 2300, "Warm Incand." },
+    { 2700, "Incandescent" },
+    { 3400, "Halogen" },
+    { 4200, "Fluorescent" },
+    { 5500, "Daylight" },
+    { 6500, "Default" },
+    { 7500, "Overcast Sky" },
+    { 10000, "Aquarium" },
+};
+
 static bool ScreenFiltersMenu_IsUnified(const ScreenFilter *filter)
 {
     return filter->gamma[1] == filter->gamma[0] && filter->gamma[2] == filter->gamma[0] &&
@@ -713,7 +696,35 @@ static void ScreenFiltersMenu_StepChannel(float *vals, int mult, float maxVal, b
         vals[0] = vals[1] = vals[2] = val;
 }
 
-static void ScreenFiltersMenu_AdvancedConfigurationChangeValue(int pos, int mult, bool sync, bool split, u32 channel)
+static u16 ScreenFiltersMenu_StepTemperaturePreset(u16 cct, int direction)
+{
+    const u32 numPresets = sizeof(screenFilterTemperaturePresets) / sizeof(screenFilterTemperaturePresets[0]);
+
+    if (direction > 0)
+    {
+        for (u32 i = 0; i < numPresets; i++)
+            if (screenFilterTemperaturePresets[i].cct > cct)
+                return screenFilterTemperaturePresets[i].cct;
+        return screenFilterTemperaturePresets[0].cct;
+    }
+
+    for (u32 i = numPresets; i > 0; i--)
+        if (screenFilterTemperaturePresets[i - 1].cct < cct)
+            return screenFilterTemperaturePresets[i - 1].cct;
+    return screenFilterTemperaturePresets[numPresets - 1].cct;
+}
+
+static const char *ScreenFiltersMenu_GetTemperaturePresetName(u16 cct)
+{
+    const u32 numPresets = sizeof(screenFilterTemperaturePresets) / sizeof(screenFilterTemperaturePresets[0]);
+
+    for (u32 i = 0; i < numPresets; i++)
+        if (screenFilterTemperaturePresets[i].cct == cct)
+            return screenFilterTemperaturePresets[i].name;
+    return NULL;
+}
+
+static void ScreenFiltersMenu_ConfigurationChangeValue(int pos, int mult, bool sync, bool split, u32 channel, bool temperaturePresets)
 {
     ScreenFilter *filter = pos >= SCREEN_FILTER_NUM_FIELDS_PER_SCREEN ? &bottomScreenFilter : &topScreenFilter;
     ScreenFilter *otherFilter = pos >= SCREEN_FILTER_NUM_FIELDS_PER_SCREEN ? &topScreenFilter : &bottomScreenFilter;
@@ -723,9 +734,19 @@ static void ScreenFiltersMenu_AdvancedConfigurationChangeValue(int pos, int mult
     switch (pos % SCREEN_FILTER_NUM_FIELDS_PER_SCREEN)
     {
         case SCREEN_FILTER_FIELD_TEMPERATURE:
-            if(!nightLightEnabled) {
-                filter->cct = CLAMP(filter->cct + 100 * mult, 1000, 25100);
-                otherFilter->cct = CLAMP(otherFilter->cct + 100 * otherMult, 1000, 25100);
+            if (!nightLightEnabled)
+            {
+                if (temperaturePresets)
+                {
+                    filter->cct = ScreenFiltersMenu_StepTemperaturePreset(filter->cct, mult);
+                    if (sync)
+                        otherFilter->cct = filter->cct;
+                }
+                else
+                {
+                    filter->cct = CLAMP(filter->cct + 100 * mult, 1000, 25100);
+                    otherFilter->cct = CLAMP(otherFilter->cct + 100 * otherMult, 1000, 25100);
+                }
             }
             break;
         case SCREEN_FILTER_FIELD_GAMMA:
@@ -767,7 +788,7 @@ static u32 ScreenFiltersMenu_AdvancedConfigurationDrawChannels(u32 posY, const c
     {
         Draw_DrawCharacter(posX, posY, channelColors[ch], ch == channel && selected ? '>' : ' ');
         posX += SPACING_X;
-        Draw_DrawCharacter(posX, posY, ch == channel ? COLOR_TITLE : COLOR_WHITE, "RGB"[ch]);
+        Draw_DrawCharacter(posX, posY, ch == channel ? COLOR_ORANGE : COLOR_WHITE, "RGB"[ch]);
         posX += SPACING_X;
         floatToString(buf, vals[ch], 2, true);
         Draw_DrawFormattedString(posX, posY, COLOR_WHITE, " %s ", buf);
@@ -777,28 +798,37 @@ static u32 ScreenFiltersMenu_AdvancedConfigurationDrawChannels(u32 posY, const c
     return posY + SPACING_Y;
 }
 
-static u32 ScreenFiltersMenu_AdvancedConfigurationHelper(const ScreenFilter *filter, int offset, int pos, u32 posY, bool split, u32 channel)
+static u32 ScreenFiltersMenu_ConfigurationHelper(const ScreenFilter *filter, int offset, int pos, u32 posY, bool split, u32 channel, bool temperaturePresets)
 {
-    Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_TEMPERATURE ? '>' : ' ');
-    if(!nightLightEnabled) {
-        posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: %12dK    \n", filter->cct);
-    } else {
+    Draw_DrawCharacter(10, posY, COLOR_ORANGE, pos == offset + SCREEN_FILTER_FIELD_TEMPERATURE ? '>' : ' ');
+    if (!nightLightEnabled)
+    {
+        const char *presetName = temperaturePresets ? ScreenFiltersMenu_GetTemperaturePresetName(filter->cct) : NULL;
+        if (presetName)
+            posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: %13s  \n", presetName);
+        else if (temperaturePresets)
+            posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: Custom (%dK)\n", filter->cct);
+        else
+            posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Temperature: %12dK  \n", filter->cct);
+    }
+    else
+    {
         posY = Draw_DrawString(30, posY, COLOR_GRAY, "Temperature: [Controlled by Day/Night mode]\n");
     }
 
-    Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_GAMMA ? '>' : ' ');
+    Draw_DrawCharacter(10, posY, COLOR_ORANGE, pos == offset + SCREEN_FILTER_FIELD_GAMMA ? '>' : ' ');
     posY = ScreenFiltersMenu_AdvancedConfigurationDrawChannels(posY, "Gamma:", filter->gamma, pos == offset + SCREEN_FILTER_FIELD_GAMMA, split, channel);
 
-    Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_CONTRAST ? '>' : ' ');
+    Draw_DrawCharacter(10, posY, COLOR_ORANGE, pos == offset + SCREEN_FILTER_FIELD_CONTRAST ? '>' : ' ');
     posY = ScreenFiltersMenu_AdvancedConfigurationDrawChannels(posY, "Contrast:", filter->contrast, pos == offset + SCREEN_FILTER_FIELD_CONTRAST, split, channel);
 
-    Draw_DrawCharacter(10, posY, COLOR_TITLE, pos == offset + SCREEN_FILTER_FIELD_INVERT ? '>' : ' ');
+    Draw_DrawCharacter(10, posY, COLOR_ORANGE, pos == offset + SCREEN_FILTER_FIELD_INVERT ? '>' : ' ');
     posY = Draw_DrawFormattedString(30, posY, COLOR_WHITE, "Invert:      %13s    \n", filter->invert ? "true" : "false");
 
     return posY;
 }
 
-void ScreenFiltersMenu_AdvancedConfiguration(void)
+void ScreenFiltersMenu_Configuration(void)
 {
     u32 posY;
     u32 input = 0;
@@ -808,6 +838,7 @@ void ScreenFiltersMenu_AdvancedConfiguration(void)
     int mult = 1;
 
     bool sync = true;
+    bool temperaturePresets = true;
     // Start split if channels already differ, so that all values are shown
     bool split = !ScreenFiltersMenu_IsUnified(&topScreenFilter) || !ScreenFiltersMenu_IsUnified(&bottomScreenFilter);
     // Selected channel when split, kept when moving between fields
@@ -816,20 +847,20 @@ void ScreenFiltersMenu_AdvancedConfiguration(void)
     do
     {
         Draw_Lock();
-        Draw_DrawMenuFrame("Screen filters menu");
+        Draw_DrawMenuFrame("Screen filters");
 
         posY = 30;
         posY = Draw_DrawString(10, posY, COLOR_WHITE, "Use left/right to increase/decrease the sel. value.\n");
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, "Hold R to change the value faster.\n");
-        posY = Draw_DrawString(10, posY, COLOR_WHITE, "Press X to select R/G/B channel (when split).\n") + SPACING_Y;
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, "Hold R for faster raw, gamma, and contrast changes.\n");
+        posY = Draw_DrawString(10, posY, COLOR_WHITE, "X: temp presets/raw; gamma/contrast: cycle RGB.\n") + SPACING_Y;
         posY = Draw_DrawFormattedString(10, posY, COLOR_WHITE, "Update both screens: %s (L to toggle)   \n", sync ? "yes" : "no");
         posY = Draw_DrawFormattedString(10, posY, COLOR_WHITE, "Per-channel gamma/contrast: %s (Y to toggle)   \n", split ? "yes" : "no") + SPACING_Y;
 
         posY = Draw_DrawString(10, posY, COLOR_WHITE, "Top screen:\n");
-        posY = ScreenFiltersMenu_AdvancedConfigurationHelper(&topScreenFilter, 0, pos, posY, split, channel) + SPACING_Y;
+        posY = ScreenFiltersMenu_ConfigurationHelper(&topScreenFilter, 0, pos, posY, split, channel, temperaturePresets) + SPACING_Y;
 
         posY = Draw_DrawString(10, posY, COLOR_WHITE, "Bottom screen:\n");
-        posY = ScreenFiltersMenu_AdvancedConfigurationHelper(&bottomScreenFilter, SCREEN_FILTER_NUM_FIELDS_PER_SCREEN, pos, posY, split, channel) + SPACING_Y;
+        posY = ScreenFiltersMenu_ConfigurationHelper(&bottomScreenFilter, SCREEN_FILTER_NUM_FIELDS_PER_SCREEN, pos, posY, split, channel, temperaturePresets) + SPACING_Y;
 
         input = waitInputWithTimeoutEx(&held, -1);
         mult = (held & KEY_R) ? 10 : 1;
@@ -848,12 +879,17 @@ void ScreenFiltersMenu_AdvancedConfiguration(void)
                 ScreenFiltersMenu_ApplyCurrentSettings();
             }
         }
-        if ((input & KEY_X) && split)
-            channel = (channel + 1) % 3;
+        if (input & KEY_X)
+        {
+            if (pos % SCREEN_FILTER_NUM_FIELDS_PER_SCREEN == SCREEN_FILTER_FIELD_TEMPERATURE)
+                temperaturePresets = !temperaturePresets;
+            else if (split)
+                channel = (channel + 1) % 3;
+        }
         if (input & KEY_LEFT)
-            ScreenFiltersMenu_AdvancedConfigurationChangeValue(pos, -mult, sync, split, channel);
+            ScreenFiltersMenu_ConfigurationChangeValue(pos, -mult, sync, split, channel, temperaturePresets);
         if (input & KEY_RIGHT)
-            ScreenFiltersMenu_AdvancedConfigurationChangeValue(pos, mult, sync, split, channel);
+            ScreenFiltersMenu_ConfigurationChangeValue(pos, mult, sync, split, channel, temperaturePresets);
         if (input & KEY_UP)
             pos = (2 * SCREEN_FILTER_NUM_FIELDS_PER_SCREEN + pos - 1) % (2 * SCREEN_FILTER_NUM_FIELDS_PER_SCREEN);
         if (input & KEY_DOWN)
