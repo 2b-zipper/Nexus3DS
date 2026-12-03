@@ -206,15 +206,15 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, size_t outSize, const
     }
 
     if (GET_VERSION_REVISION(version) != 0) {
-        sprintf(lumaVerStr, "Nexus3DS v%d.%d.%d", (int)GET_VERSION_MAJOR(version), (int)GET_VERSION_MINOR(version), (int)GET_VERSION_REVISION(version));
+        snprintf(lumaVerStr, sizeof(lumaVerStr), "Nexus3DS v%d.%d.%d", (int)GET_VERSION_MAJOR(version), (int)GET_VERSION_MINOR(version), (int)GET_VERSION_REVISION(version));
     } else {
-        sprintf(lumaVerStr, "Nexus3DS v%d.%d",  (int)GET_VERSION_MAJOR(version), (int)GET_VERSION_MINOR(version));
+        snprintf(lumaVerStr, sizeof(lumaVerStr), "Nexus3DS v%d.%d", (int)GET_VERSION_MAJOR(version), (int)GET_VERSION_MINOR(version));
     }
 
     if (isRelease) {
         strcpy(lumaRevSuffixStr, "");
     } else {
-        sprintf(lumaRevSuffixStr, "-%08lx", (u32)commitHash);
+        snprintf(lumaRevSuffixStr, sizeof(lumaRevSuffixStr), "-%08lx", (u32)commitHash);
     }
 
     LumaConfig_ConvertComboToString(rosalinaMenuComboStr, cfg->rosalinaMenuCombo);
@@ -356,7 +356,6 @@ Result LumaConfig_SaveSettings(void)
     configData.autobootTwlTitleId = autobootTwlTitleId;
     configData.autobootCtrAppmemtype = autobootCtrAppmemtype;
     configData.autobootCtrUseNs = autobootCtrUseNs;
-    
     configData.screenshotFolder = screenshotFolder;
     configData.screenshotFlags = 0;
     if (screenshotCombined) configData.screenshotFlags |= 1 << 0;
@@ -368,8 +367,11 @@ Result LumaConfig_SaveSettings(void)
     configData.screenToggleCombo = screenToggleCombo;
 
     size_t n = LumaConfig_SaveLumaIniConfigToStr(inibuf, sizeof(inibuf), &configData);
-    if (n == 0)
-        return -1;
+
+    // Output was truncated
+    if (n >= sizeof(inibuf)) {
+        __builtin_trap();
+    }
 
     FS_ArchiveID archiveId = isSdMode ? ARCHIVE_SDMC : ARCHIVE_NAND_RW;
     if (n > 0)

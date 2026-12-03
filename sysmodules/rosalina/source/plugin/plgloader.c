@@ -11,7 +11,7 @@
 #include "task_runner.h"
 #include "draw.h"
 
-#define PLGLDR_VERSION (SYSTEM_VERSION(1, 0, 2))
+#define PLGLDR_VERSION (SYSTEM_VERSION(1, 0, 3))
 
 #define THREADVARS_MAGIC  0x21545624 // !TV$
 
