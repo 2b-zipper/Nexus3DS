@@ -97,8 +97,7 @@ typedef struct CfgData {
     u8 autobootCtrAppmemtype;
     bool autobootCtrUseNs;
 
-    u8 screenshotFolder;
-    u8 screenshotFlags;
+    u32 screenshotFlags;
     u32 homeButtonSimFlags;
     u32 homeButtonCombo;
     u8 screenToggleTarget;

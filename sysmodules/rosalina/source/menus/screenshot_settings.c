@@ -39,15 +39,9 @@ void ScreenshotSettingsMenu_LoadConfig(void)
     
     if (R_SUCCEEDED(res))
     {
-        screenshotFolder = (u8)out;
-    }
-
-    res = svcGetSystemInfo(&out, 0x10000, 0x184);
-    
-    if (R_SUCCEEDED(res))
-    {
         u32 flags = (u32)out;
-        screenshotCombined = (flags >> 0) & 1;
+        screenshotFolder = (u8)((flags >> 8) & 0xFFu);
+        screenshotCombined = (flags & 1u) != 0;
     }
     
     updateMenuTitles();

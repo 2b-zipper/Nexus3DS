@@ -648,12 +648,12 @@ static int configIniHandler(void* user, const char* section, const char* name, c
         if (strcmp(name, "screenshot_folder") == 0) {
             s64 opt;
             CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 2));
-            cfg->screenshotFolder = (u8)opt;
+            cfg->screenshotFlags = (cfg->screenshotFlags & ~0xFF00u) | ((u32)opt << 8);
             return 1;
         } else if (strcmp(name, "screenshot_combine_screens") == 0) {
             bool opt;
             CHECK_PARSE_OPTION(parseBoolOption(&opt, value));
-            cfg->screenshotFlags = opt ? cfg->screenshotFlags | (1 << 0) : cfg->screenshotFlags & ~(1 << 0);
+            cfg->screenshotFlags = opt ? cfg->screenshotFlags | (1u << 0) : cfg->screenshotFlags & ~(1u << 0);
             return 1;
         } else if (strcmp(name, "hide_return_to_home_menu") == 0) {
             bool opt;
@@ -801,7 +801,7 @@ static size_t saveLumaIniConfigToStr(char *out, size_t outSize)
         (int)(((cfg->dayNightSettings >> 13) & 0xFFFu) % 60),
 
         cfg->autobootTwlTitleId, (int)cfg->autobootCtrAppmemtype, (int)cfg->autobootCtrUseNs,
-        (unsigned int) cfg->screenshotFolder,
+        (unsigned int) ((cfg->screenshotFlags >> 8) & 0xFFu),
         (int)((cfg->screenshotFlags >> 0) & 1),
         (int)((cfg->homeButtonSimFlags >> 0) & 1),
         (int)((cfg->homeButtonSimFlags >> 1) & 1),
@@ -967,7 +967,6 @@ bool readConfig(void)
         configData.nightMode = 1u | (1u << 8) | (10u << 16) | (42u << 24); // brightness: 1, LED: 10%, temp: 42k
         configData.autobootTwlTitleId = AUTOBOOT_DEFAULT_TWL_TID;
 
-        configData.screenshotFolder = 0; // default luma/screenshots
         configData.screenshotFlags = 0;
         configData.homeButtonCombo = 1u << 2 | 1u << 8; // Select+R
         configData.screenToggleTarget = 0; // None - disabled

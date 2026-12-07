@@ -162,21 +162,18 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                     *out = cfwInfo.pluginWatcherLevel;
                     break;
                 case 0x183:
-                    *out = cfwInfo.screenshotFolder;
-                    break;
-                case 0x184:
                     *out = cfwInfo.screenshotFlags;
                     break;
-                case 0x185:
+                case 0x184:
                     *out = cfwInfo.homeButtonSimFlags;
                     break;
-                case 0x186:
+                case 0x185:
                     *out = cfwInfo.homeButtonCombo;
                     break;
-                case 0x187:
+                case 0x186:
                     *out = cfwInfo.screenToggleTarget;
                     break;
-                case 0x188:
+                case 0x187:
                     *out = cfwInfo.screenToggleCombo;
                     break;
                 case 0x200: // isRelease

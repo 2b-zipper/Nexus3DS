@@ -66,8 +66,7 @@ typedef struct CfgData {
     u8 autobootCtrAppmemtype;
     bool autobootCtrUseNs;
 
-    u8 screenshotFolder;
-    u8 screenshotFlags;
+    u32 screenshotFlags;
     u32 homeButtonSimFlags;
     u32 homeButtonCombo;
     u8 screenToggleTarget;
@@ -278,7 +277,7 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, size_t outSize, const
         (int)(cfg->dayNightSettings.night_startmin % 60),
 
         cfg->autobootTwlTitleId, (int)cfg->autobootCtrAppmemtype, (int)cfg->autobootCtrUseNs,
-        (unsigned int) cfg->screenshotFolder,
+        (unsigned int) ((cfg->screenshotFlags >> 8) & 0xFFu),
         (int)((cfg->screenshotFlags >> 0) & 1),
         (int)((cfg->homeButtonSimFlags >> 0) & 1),
         (int)((cfg->homeButtonSimFlags >> 1) & 1),
@@ -356,9 +355,7 @@ Result LumaConfig_SaveSettings(void)
     configData.autobootTwlTitleId = autobootTwlTitleId;
     configData.autobootCtrAppmemtype = autobootCtrAppmemtype;
     configData.autobootCtrUseNs = autobootCtrUseNs;
-    configData.screenshotFolder = screenshotFolder;
-    configData.screenshotFlags = 0;
-    if (screenshotCombined) configData.screenshotFlags |= 1 << 0;
+    configData.screenshotFlags = ((u32)screenshotFolder << 8) | (screenshotCombined ? 1u : 0u);
     configData.homeButtonSimFlags = 0;
     if (hideReturnToHomeMenu) configData.homeButtonSimFlags |= 1 << 0;
     if (enableHomeButtonCombo) configData.homeButtonSimFlags |= 1 << 1;
