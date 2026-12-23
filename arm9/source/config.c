@@ -75,6 +75,8 @@ static const char *singleOptionIniNamesBoot[] = {
     "enable_sd_boot_time_patch",
 };
 
+#define COMBO_STR_SIZE 160 // all 32 button names, separators and the final zero
+
 static const char *keyNames[] = {
     "A", "B", "Select", "Start", "Right", "Left", "Up", "Down", "R", "L", "X", "Y",
     "?", "?",
@@ -298,7 +300,7 @@ static void menuComboToString(char *out, u32 combo)
     out[0] = 0;
     for(int i = 31; i >= 0; i--)
     {
-        if(combo & (1 << i))
+        if(combo & (1u << i))
         {
             strcpy(out, keyNames[i]);
             out += strlen(keyNames[i]);
@@ -599,7 +601,7 @@ static int configIniHandler(void* user, const char* section, const char* name, c
             cfg->dayNightSettings = (cfg->dayNightSettings & ~((u32)0xFFF << 1)) | ((u32)(hour * 60 + opt) << 1);
             return 1;
         } else if (strcmp(name, "daynight_night_brightness_level") == 0) {
-            CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 1, 5));
+            CHECK_PARSE_OPTION(parseDecIntOption(&opt, value, 0, 5));
             cfg->nightMode = (cfg->nightMode & ~((u32)0xFF << 8)) | ((u32)opt << 8);
             cfg->nightMode |= 1u;
             return 1;
@@ -694,9 +696,9 @@ static size_t saveLumaIniConfigToStr(char *out, size_t outSize)
 
     char lumaVerStr[64];
     char lumaRevSuffixStr[16];
-    char rosalinaMenuComboStr[128];
-    char homeButtonComboStr[128];
-    char screenToggleComboStr[128];
+    char rosalinaMenuComboStr[COMBO_STR_SIZE];
+    char homeButtonComboStr[COMBO_STR_SIZE];
+    char screenToggleComboStr[COMBO_STR_SIZE];
 
     const char *splashPosStr;
     const char *splashDurationPresetStr;
@@ -777,7 +779,7 @@ static size_t saveLumaIniConfigToStr(char *out, size_t outSize)
         autobootModeStr,
 
         cfg->hbldr3dsxTitleId, rosalinaMenuComboStr, (int)(cfg->pluginLoaderFlags & 1),
-        (int)((cfg->pluginLoaderFlags & (1 << 1)) >> 1), (int)cfg->pluginWatcherLevel,
+        (int)((cfg->pluginLoaderFlags & (1 << 1)) >> 1), (unsigned int)cfg->pluginWatcherLevel,
         (int)((cfg->pluginLoaderFlags & (1 << 2)) >> 2),
         (int)cfg->ntpTzOffetMinutes,
 

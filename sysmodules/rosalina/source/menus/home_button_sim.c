@@ -71,7 +71,7 @@ bool HomeButtonSimMenu_ShouldShowReturnToHomeMenu(void)
 
 void HomeButtonSimMenu_ChangeCombo(void)
 {
-    char comboStrOrig[128], comboStr[128];
+    char comboStrOrig[COMBO_STR_SIZE], comboStr[COMBO_STR_SIZE];
 
     Draw_Lock();
     Draw_ClearFramebuffer();

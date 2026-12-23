@@ -77,7 +77,7 @@ void NexusConfigMenu_ToggleClockFormat(void)
 
 void NexusConfigMenu_ChangeMenuCombo(void)
 {
-    char comboStrOrig[128], comboStr[128];
+    char comboStrOrig[COMBO_STR_SIZE], comboStr[COMBO_STR_SIZE];
     u32 posY;
 
     Draw_Lock();

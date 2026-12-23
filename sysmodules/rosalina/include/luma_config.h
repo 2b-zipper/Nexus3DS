@@ -105,6 +105,7 @@ void LumaConfig_LoadMcuConfig(void);
 Result LumaConfig_SaveMcuConfig(void);
 void LumaConfig_SetMcuConfigFlags(u8 mask, u8 value);
 
+#define COMBO_STR_SIZE 160 // all 32 button names, separators and the final zero
 void LumaConfig_ConvertComboToString(char *out, u32 combo);
 Result LumaConfig_SaveSettings(void);
 void LumaConfig_RequestSaveSettings(void);

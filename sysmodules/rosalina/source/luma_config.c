@@ -143,7 +143,7 @@ void LumaConfig_ConvertComboToString(char *out, u32 combo)
     out[0] = 0;
     for(s32 i = 31; i >= 0; i--)
     {
-        if(combo & (1 << i))
+        if(combo & (1u << i))
         {
             strcpy(out, keys[i]);
             out += strlen(keys[i]);
@@ -159,9 +159,9 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, size_t outSize, const
 {
     char lumaVerStr[64];
     char lumaRevSuffixStr[16];
-    char rosalinaMenuComboStr[128];
-    char homeButtonComboStr[128];
-    char screenToggleComboStr[128];
+    char rosalinaMenuComboStr[COMBO_STR_SIZE];
+    char homeButtonComboStr[COMBO_STR_SIZE];
+    char screenToggleComboStr[COMBO_STR_SIZE];
 
     const char *splashPosStr;
     const char *splashDurationPresetStr;
@@ -253,7 +253,7 @@ static size_t LumaConfig_SaveLumaIniConfigToStr(char *out, size_t outSize, const
         autobootModeStr,
 
         cfg->hbldr3dsxTitleId, rosalinaMenuComboStr, (int)(cfg->pluginLoaderFlags & 1),
-        (int)((cfg->pluginLoaderFlags & (1 << 1)) >> 1), (int)cfg->pluginWatcherLevel,
+        (int)((cfg->pluginLoaderFlags & (1 << 1)) >> 1), (unsigned int)cfg->pluginWatcherLevel,
         (int)((cfg->pluginLoaderFlags & (1 << 2)) >> 2),
         (int)cfg->ntpTzOffetMinutes,
 
